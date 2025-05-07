@@ -98,7 +98,8 @@ struct sway_container {
 	struct sway_container_state pending;
 
 	char *title;           // The view's title (unformatted)
-	int title_width;
+	char *formatted_title; // The title displayed in the title bar
+	double title_width;
 
 	char *title_format;
 
