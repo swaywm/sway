@@ -679,6 +679,43 @@ static void arrange_root(struct sway_root *root) {
 		wlr_scene_node_set_enabled(&con->scene_tree->node, false);
 	}
 
+	// Disabled outputs are no longer in root->outputs, so walk all_outputs.
+	// Their layers may still be attached to the root layers from an earlier
+	// arrange. Hide those layers in staging, or the black fullscreen
+	// background covers any output placed where the disabled output was.
+	// Attach enabled outputs here rather than in the branches below, as the
+	// overlay and session lock root layers stay visible during global
+	// fullscreen.
+	struct sway_output *output;
+	wl_list_for_each(output, &root->all_outputs, link) {
+		if (!output->enabled) {
+			wlr_scene_node_reparent(&output->layers.shell_background->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.shell_bottom->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.tiling->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.shell_top->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.shell_overlay->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.fullscreen->node, root->staging);
+			wlr_scene_node_reparent(&output->layers.session_lock->node, root->staging);
+			continue;
+		}
+
+		wlr_scene_node_reparent(&output->layers.shell_background->node, root->layers.shell_background);
+		wlr_scene_node_reparent(&output->layers.shell_bottom->node, root->layers.shell_bottom);
+		wlr_scene_node_reparent(&output->layers.tiling->node, root->layers.tiling);
+		wlr_scene_node_reparent(&output->layers.shell_top->node, root->layers.shell_top);
+		wlr_scene_node_reparent(&output->layers.shell_overlay->node, root->layers.shell_overlay);
+		wlr_scene_node_reparent(&output->layers.fullscreen->node, root->layers.fullscreen);
+		wlr_scene_node_reparent(&output->layers.session_lock->node, root->layers.session_lock);
+
+		wlr_scene_node_set_position(&output->layers.shell_background->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.shell_bottom->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.tiling->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.fullscreen->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.shell_top->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.shell_overlay->node, output->lx, output->ly);
+		wlr_scene_node_set_position(&output->layers.session_lock->node, output->lx, output->ly);
+	}
+
 	if (fs) {
 		for (int i = 0; i < root->outputs->length; i++) {
 			struct sway_output *output = root->outputs->items[i];
@@ -705,22 +742,6 @@ static void arrange_root(struct sway_root *root) {
 			struct sway_output *output = root->outputs->items[i];
 
 			wlr_scene_output_set_position(output->scene_output, output->lx, output->ly);
-
-			wlr_scene_node_reparent(&output->layers.shell_background->node, root->layers.shell_background);
-			wlr_scene_node_reparent(&output->layers.shell_bottom->node, root->layers.shell_bottom);
-			wlr_scene_node_reparent(&output->layers.tiling->node, root->layers.tiling);
-			wlr_scene_node_reparent(&output->layers.shell_top->node, root->layers.shell_top);
-			wlr_scene_node_reparent(&output->layers.shell_overlay->node, root->layers.shell_overlay);
-			wlr_scene_node_reparent(&output->layers.fullscreen->node, root->layers.fullscreen);
-			wlr_scene_node_reparent(&output->layers.session_lock->node, root->layers.session_lock);
-
-			wlr_scene_node_set_position(&output->layers.shell_background->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.shell_bottom->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.tiling->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.fullscreen->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.shell_top->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.shell_overlay->node, output->lx, output->ly);
-			wlr_scene_node_set_position(&output->layers.session_lock->node, output->lx, output->ly);
 
 			arrange_output(output, output->width, output->height);
 		}
