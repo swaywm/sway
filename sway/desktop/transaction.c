@@ -844,24 +844,18 @@ static void transaction_commit(struct sway_transaction *transaction) {
 		struct sway_transaction_instruction *instruction =
 			transaction->instructions->items[i];
 		struct sway_node *node = instruction->node;
-		bool hidden = node_is_view(node) && !node->destroying &&
-			!view_is_visible(node->sway_container->view);
 		if (should_configure(node, instruction)) {
 			instruction->serial = view_configure(node->sway_container->view,
 					instruction->container_state.content_x,
 					instruction->container_state.content_y,
 					instruction->container_state.content_width,
 					instruction->container_state.content_height);
-			if (!hidden) {
+			if (view_is_visible(node->sway_container->view)) {
 				instruction->waiting = true;
 				++transaction->num_waiting;
 			}
 
 			view_send_frame_done(node->sway_container->view);
-		}
-		if (!hidden && node_is_view(node) &&
-				!node->sway_container->view->saved_surface_tree) {
-			view_save_buffer(node->sway_container->view);
 		}
 		node->instruction = instruction;
 	}
@@ -875,6 +869,26 @@ static void transaction_commit(struct sway_transaction *transaction) {
 		// Force the transaction to time out even if all views are ready.
 		// We do this by inflating the waiting counter.
 		transaction->num_waiting += 1000000;
+	}
+
+	// Only save buffers when the transaction will wait for views.
+	if (transaction->num_waiting == 0) {
+		return;
+	}
+
+	for (int i = 0; i < transaction->instructions->length; i++) {
+		struct sway_transaction_instruction *instruction =
+			transaction->instructions->items[i];
+		struct sway_node *node = instruction->node;
+		if (!node_is_view(node)) {
+			continue;
+		}
+
+		struct sway_view *view = node->sway_container->view;
+		if (!view->saved_surface_tree &&
+				(node->destroying || view_is_visible(view))) {
+			view_save_buffer(view);
+		}
 	}
 
 	if (transaction->num_waiting) {
