@@ -1005,6 +1005,8 @@ void view_unmap(struct sway_view *view) {
 	struct sway_container *parent = view->container->pending.parent;
 	struct sway_workspace *ws = view->container->pending.workspace;
 	container_begin_destroy(view->container);
+	// A view that maps again starts out non-urgent, like a new window
+	view->urgent = (struct timespec){ 0 };
 	if (parent) {
 		container_reap_empty(parent);
 	} else if (ws) {
