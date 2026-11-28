@@ -927,6 +927,11 @@ The default colors are:
 	ignored too (see *focus_on_window_activation*); activation requests that
 	focus the window are unaffected.
 
+	X11 windows set their own urgency with the urgency hint in WM_HINTS or
+	with the \_NET\_WM\_STATE\_DEMANDS\_ATTENTION state, which they may
+	already have when they map. sway keeps that state in the window's
+	\_NET\_WM\_STATE exactly while the window is urgent.
+
 *workspace* [--no-auto-back-and-forth] [number] <[num:]name>
 	Switches to the specified workspace. The _num:_ portion of the name is
 	optional and will be used for ordering. If _num:_ is not given and

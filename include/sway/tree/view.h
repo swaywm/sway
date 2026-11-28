@@ -52,6 +52,7 @@ struct sway_view_impl {
 			int width, int height);
 	void (*set_activated)(struct sway_view *view, bool activated);
 	void (*set_tiled)(struct sway_view *view, bool tiled);
+	void (*set_urgent)(struct sway_view *view, bool urgent);
 	void (*set_fullscreen)(struct sway_view *view, bool fullscreen);
 	void (*set_resizing)(struct sway_view *view, bool resizing);
 	bool (*wants_floating)(struct sway_view *view);
@@ -168,6 +169,7 @@ struct sway_xwayland_view {
 	struct wl_listener set_startup_id;
 	struct wl_listener set_window_type;
 	struct wl_listener set_hints;
+	struct wl_listener request_demands_attention;
 	struct wl_listener set_decorations;
 	struct wl_listener associate;
 	struct wl_listener dissociate;

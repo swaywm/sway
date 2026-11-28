@@ -511,18 +511,25 @@ void view_request_urgent(struct sway_view *view) {
 	}
 }
 
+static void view_send_urgent(struct sway_view *view) {
+	if (view->impl->set_urgent) {
+		view->impl->set_urgent(view, view_is_urgent(view));
+	}
+}
+
 void view_request_set_urgent(struct sway_view *view, bool enable) {
 	if (!view->allow_request_urgent) {
 		sway_log(SWAY_DEBUG, "View %p may not set its own urgency", view);
-		return;
-	}
-	if (!enable && view->urgent_timer) {
+	} else if (!enable && view->urgent_timer) {
 		// The view is in the timeout period. We'll ignore the request to
 		// unset urgency so that the view remains urgent until the timer clears
 		// it.
-		return;
+	} else {
+		view_set_urgent(view, enable);
 	}
-	view_set_urgent(view, enable);
+	// The client may already have recorded its request as granted, e.g.
+	// Xwayland updates _NET_WM_STATE itself, so tell it the outcome
+	view_send_urgent(view);
 }
 
 void view_set_csd_from_server(struct sway_view *view, bool enabled) {
@@ -1006,7 +1013,10 @@ void view_unmap(struct sway_view *view) {
 	struct sway_workspace *ws = view->container->pending.workspace;
 	container_begin_destroy(view->container);
 	// A view that maps again starts out non-urgent, like a new window
-	view->urgent = (struct timespec){ 0 };
+	if (view_is_urgent(view)) {
+		view->urgent = (struct timespec){ 0 };
+		view_send_urgent(view);
+	}
 	if (parent) {
 		container_reap_empty(parent);
 	} else if (ws) {
@@ -1228,6 +1238,8 @@ void view_set_urgent(struct sway_view *view, bool enable) {
 			view->urgent_timer = NULL;
 		}
 	}
+
+	view_send_urgent(view);
 
 	ipc_event_window(view->container, "urgent");
 
