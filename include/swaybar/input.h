@@ -52,6 +52,12 @@ struct swaybar_hotspot {
 		bool released, void *data);
 	void (*destroy)(void *data);
 	void *data;
+	// The callback is a built-in action of the bar, which a bar binding for
+	// the same pointer button and state takes the place of
+	bool overridable;
+	// The hotspot keeps its area: hotspots beneath it are never tried, and
+	// input it leaves unhandled goes on to the bar bindings and scrolling
+	bool owns_area;
 };
 
 struct swaybar_scroll_axis {

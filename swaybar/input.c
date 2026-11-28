@@ -146,30 +146,56 @@ static void wl_pointer_motion(void *data, struct wl_pointer *wl_pointer,
 	seat->pointer.y = wl_fixed_to_double(surface_y);
 }
 
-static bool check_bindings(struct swaybar *bar, uint32_t button,
-		uint32_t state) {
-	bool released = state == WL_POINTER_BUTTON_STATE_RELEASED;
+static struct swaybar_binding *find_binding(struct swaybar *bar,
+		uint32_t button, bool released) {
 	for (int i = 0; i < bar->config->bindings->length; i++) {
 		struct swaybar_binding *binding = bar->config->bindings->items[i];
 		if (binding->button == button && binding->release == released) {
-			ipc_execute_binding(bar, binding);
-			return true;
+			return binding;
 		}
+	}
+	return NULL;
+}
+
+static bool check_bindings(struct swaybar *bar, uint32_t button,
+		uint32_t state) {
+	bool released = state == WL_POINTER_BUTTON_STATE_RELEASED;
+	struct swaybar_binding *binding = find_binding(bar, button, released);
+	if (binding) {
+		ipc_execute_binding(bar, binding);
+		return true;
 	}
 	return false;
 }
 
+/**
+ * Passes the event to the hotspots under (x, y) until one handles it. For
+ * pointer input, hotspots holding a built-in action are skipped when a bar
+ * binding exists for the button, so that the binding runs in their place;
+ * bar bindings never apply to touch taps. The walk ends at a hotspot that
+ * owns its area, whether or not it handled the event.
+ */
 static bool process_hotspots(struct swaybar_output *output,
-		double x, double y, uint32_t button, uint32_t state) {
+		double x, double y, uint32_t button, uint32_t state, bool pointer) {
 	bool released = state == WL_POINTER_BUTTON_STATE_RELEASED;
 	struct swaybar_hotspot *hotspot;
 	wl_list_for_each(hotspot, &output->hotspots, link) {
 		if (x >= hotspot->x && y >= hotspot->y
 				&& x < hotspot->x + hotspot->width
 				&& y < hotspot->y + hotspot->height) {
+			if (pointer && hotspot->overridable &&
+					find_binding(output->bar, button, released)) {
+				if (hotspot->owns_area) {
+					return false;
+				}
+				continue;
+			}
 			if (HOTSPOT_IGNORE == hotspot->callback(output, hotspot, x, y,
 					button, released, hotspot->data)) {
 				return true;
+			}
+			if (hotspot->owns_area) {
+				return false;
 			}
 		}
 	}
@@ -186,7 +212,7 @@ static void wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
 		return;
 	}
 
-	if (process_hotspots(output, pointer->x, pointer->y, button, state)) {
+	if (process_hotspots(output, pointer->x, pointer->y, button, state, true)) {
 		return;
 	}
 
@@ -240,7 +266,8 @@ static void process_discrete_scroll(struct swaybar_seat *seat,
 		struct swaybar_output *output, struct swaybar_pointer *pointer,
 		uint32_t axis, wl_fixed_t value) {
 	uint32_t button = wl_axis_to_button(axis, value);
-	if (process_hotspots(output, pointer->x, pointer->y, button, WL_POINTER_BUTTON_STATE_PRESSED)) {
+	if (process_hotspots(output, pointer->x, pointer->y, button,
+			WL_POINTER_BUTTON_STATE_PRESSED, true)) {
 		// (Currently hotspots don't do anything on release events, so no need to emit one)
 		return;
 	}
@@ -420,7 +447,8 @@ static void wl_touch_up(void *data, struct wl_touch *wl_touch,
 	}
 	if (time - slot->time < 500) {
 		// Tap, treat it like a pointer click
-		process_hotspots(slot->output, slot->x, slot->y, BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
+		process_hotspots(slot->output, slot->x, slot->y, BTN_LEFT,
+			WL_POINTER_BUTTON_STATE_PRESSED, false);
 		// (Currently hotspots don't do anything on release events, so no need to emit one)
 	}
 	slot->output = NULL;
