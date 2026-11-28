@@ -485,11 +485,11 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 			seat_set_focus_container(seat, view->container);
 			container_raise_floating(view->container);
 		} else {
-			view_set_urgent(view, true);
+			view_request_set_urgent(view, true);
 		}
 		break;
 	case FOWA_URGENT:
-		view_set_urgent(view, true);
+		view_request_set_urgent(view, true);
 		break;
 	case FOWA_FOCUS:
 		if (container_is_scratchpad_hidden_or_child(view->container)) {
@@ -507,8 +507,22 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 
 void view_request_urgent(struct sway_view *view) {
 	if (config->focus_on_window_activation != FOWA_NONE) {
-		view_set_urgent(view, true);
+		view_request_set_urgent(view, true);
 	}
+}
+
+void view_request_set_urgent(struct sway_view *view, bool enable) {
+	if (!view->allow_request_urgent) {
+		sway_log(SWAY_DEBUG, "View %p may not set its own urgency", view);
+		return;
+	}
+	if (!enable && view->urgent_timer) {
+		// The view is in the timeout period. We'll ignore the request to
+		// unset urgency so that the view remains urgent until the timer clears
+		// it.
+		return;
+	}
+	view_set_urgent(view, enable);
 }
 
 void view_set_csd_from_server(struct sway_view *view, bool enabled) {

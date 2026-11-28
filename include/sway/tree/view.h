@@ -280,6 +280,13 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat);
 void view_request_urgent(struct sway_view *view);
 
 /**
+ * Called when the view's client asks to set or clear its own urgency. The
+ * request is ignored under "urgent deny", and a request to clear urgency is
+ * ignored while the urgency timer runs.
+ */
+void view_request_set_urgent(struct sway_view *view, bool enable);
+
+/**
  * If possible, instructs the client to change their decoration mode.
  */
 void view_set_csd_from_server(struct sway_view *view, bool enabled);

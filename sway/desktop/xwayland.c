@@ -764,15 +764,7 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	// hints is NULL when the client removed WM_HINTS
 	const bool hints_urgency = xsurface->hints &&
 		xcb_icccm_wm_hints_get_urgency(xsurface->hints);
-	if (!hints_urgency && view->urgent_timer) {
-		// The view is in the timeout period. We'll ignore the request to
-		// unset urgency so that the view remains urgent until the timer clears
-		// it.
-		return;
-	}
-	if (view->allow_request_urgent) {
-		view_set_urgent(view, hints_urgency);
-	}
+	view_request_set_urgent(view, hints_urgency);
 }
 
 static void handle_associate(struct wl_listener *listener, void *data) {

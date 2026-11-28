@@ -923,6 +923,9 @@ The default colors are:
 	Using _enable_ or _disable_ manually sets or unsets the window's urgent
 	state. Using _allow_ or _deny_ controls the window's ability to set itself
 	as urgent. By default, windows are allowed to set their own urgency.
+	With _deny_, activation requests that would set the urgent state are
+	ignored too (see *focus_on_window_activation*); activation requests that
+	focus the window are unaffected.
 
 *workspace* [--no-auto-back-and-forth] [number] <[num:]name>
 	Switches to the specified workspace. The _num:_ portion of the name is
