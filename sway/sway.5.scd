@@ -779,6 +779,8 @@ The default colors are:
 
 *for_window* <criteria> <command>
 	Whenever a window that matches _criteria_ appears, run list of commands.
+	Rules are checked again when a window becomes urgent, so rules with
+	_urgent_ criteria can apply then. Each rule runs at most once per window.
 	See *CRITERIA* for more details.
 
 *gaps* inner|outer|horizontal|vertical|top|right|bottom|left <amount>

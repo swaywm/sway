@@ -784,6 +784,7 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	const bool hints_urgency = xsurface->hints &&
 		xcb_icccm_wm_hints_get_urgency(xsurface->hints);
 	view_request_set_urgent(view, hints_urgency);
+	transaction_commit_dirty();
 }
 
 static void handle_request_demands_attention(struct wl_listener *listener,
@@ -797,6 +798,7 @@ static void handle_request_demands_attention(struct wl_listener *listener,
 		return;
 	}
 	view_request_set_urgent(view, xsurface->demands_attention);
+	transaction_commit_dirty();
 }
 
 static void handle_associate(struct wl_listener *listener, void *data) {

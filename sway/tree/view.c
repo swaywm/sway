@@ -508,6 +508,7 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 void view_request_urgent(struct sway_view *view) {
 	if (config->focus_on_window_activation != FOWA_NONE) {
 		view_request_set_urgent(view, true);
+		transaction_commit_dirty();
 	}
 }
 
@@ -1245,6 +1246,12 @@ void view_set_urgent(struct sway_view *view, bool enable) {
 
 	if (!container_is_scratchpad_hidden_or_child(view->container)) {
 		workspace_detect_urgent(view->container->pending.workspace);
+	}
+
+	// As in i3, rules are checked again so urgent criteria can match. This
+	// comes last because a rule may focus the view, which clears urgency.
+	if (enable) {
+		view_execute_criteria(view);
 	}
 }
 
