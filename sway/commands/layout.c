@@ -51,11 +51,17 @@ static enum sway_container_layout get_layout_toggle(int argc, char **argv,
 		struct sway_output *output) {
 	// "layout toggle"
 	if (argc == 1) {
-		return toggle_split_layout(layout, prev_split_layout, output);
+		if (layout == L_STACKED) {
+			return L_TABBED;
+		} else if (layout == L_TABBED) {
+			// Back to the last split layout
+			return toggle_split_layout(layout, prev_split_layout, output);
+		}
+		return L_STACKED;
 	}
 
 	if (argc == 2) {
-		// "layout toggle split" (same as "layout toggle")
+		// "layout toggle split"
 		if (strcasecmp(argv[1], "split") == 0) {
 			return toggle_split_layout(layout, prev_split_layout, output);
 		}
