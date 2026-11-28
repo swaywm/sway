@@ -15,7 +15,8 @@ static enum sway_container_layout parse_layout_string(char *s) {
 		return L_VERT;
 	} else if (strcasecmp(s, "tabbed") == 0) {
 		return L_TABBED;
-	} else if (strcasecmp(s, "stacking") == 0) {
+	} else if (strcasecmp(s, "stacking") == 0 ||
+			strcasecmp(s, "stacked") == 0) {
 		return L_STACKED;
 	}
 	return L_NONE;
