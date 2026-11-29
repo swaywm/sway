@@ -779,6 +779,8 @@ The default colors are:
 
 *for_window* <criteria> <command>
 	Whenever a window that matches _criteria_ appears, run list of commands.
+	Rules are checked again when a window becomes urgent, so rules with
+	_urgent_ criteria can apply then. Each rule runs at most once per window.
 	See *CRITERIA* for more details.
 
 *gaps* inner|outer|horizontal|vertical|top|right|bottom|left <amount>
@@ -923,6 +925,14 @@ The default colors are:
 	Using _enable_ or _disable_ manually sets or unsets the window's urgent
 	state. Using _allow_ or _deny_ controls the window's ability to set itself
 	as urgent. By default, windows are allowed to set their own urgency.
+	With _deny_, activation requests that would set the urgent state are
+	ignored too (see *focus_on_window_activation*); activation requests that
+	focus the window are unaffected.
+
+	X11 windows set their own urgency with the urgency hint in WM_HINTS or
+	with the \_NET\_WM\_STATE\_DEMANDS\_ATTENTION state, which they may
+	already have when they map. sway keeps that state in the window's
+	\_NET\_WM\_STATE exactly while the window is urgent.
 
 *workspace* [--no-auto-back-and-forth] [number] <[num:]name>
 	Switches to the specified workspace. The _num:_ portion of the name is

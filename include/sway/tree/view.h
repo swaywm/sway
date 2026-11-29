@@ -52,6 +52,7 @@ struct sway_view_impl {
 			int width, int height);
 	void (*set_activated)(struct sway_view *view, bool activated);
 	void (*set_tiled)(struct sway_view *view, bool tiled);
+	void (*set_urgent)(struct sway_view *view, bool urgent);
 	void (*set_fullscreen)(struct sway_view *view, bool fullscreen);
 	void (*set_resizing)(struct sway_view *view, bool resizing);
 	bool (*wants_floating)(struct sway_view *view);
@@ -168,6 +169,7 @@ struct sway_xwayland_view {
 	struct wl_listener set_startup_id;
 	struct wl_listener set_window_type;
 	struct wl_listener set_hints;
+	struct wl_listener request_demands_attention;
 	struct wl_listener set_decorations;
 	struct wl_listener associate;
 	struct wl_listener dissociate;
@@ -278,6 +280,13 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat);
  * Called when the view requests urgent state
  */
 void view_request_urgent(struct sway_view *view);
+
+/**
+ * Called when the view's client asks to set or clear its own urgency. The
+ * request is ignored under "urgent deny", and a request to clear urgency is
+ * ignored while the urgency timer runs.
+ */
+void view_request_set_urgent(struct sway_view *view, bool enable);
 
 /**
  * If possible, instructs the client to change their decoration mode.

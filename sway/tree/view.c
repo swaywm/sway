@@ -485,11 +485,11 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 			seat_set_focus_container(seat, view->container);
 			container_raise_floating(view->container);
 		} else {
-			view_set_urgent(view, true);
+			view_request_set_urgent(view, true);
 		}
 		break;
 	case FOWA_URGENT:
-		view_set_urgent(view, true);
+		view_request_set_urgent(view, true);
 		break;
 	case FOWA_FOCUS:
 		if (container_is_scratchpad_hidden_or_child(view->container)) {
@@ -507,8 +507,30 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 
 void view_request_urgent(struct sway_view *view) {
 	if (config->focus_on_window_activation != FOWA_NONE) {
-		view_set_urgent(view, true);
+		view_request_set_urgent(view, true);
+		transaction_commit_dirty();
 	}
+}
+
+static void view_send_urgent(struct sway_view *view) {
+	if (view->impl->set_urgent) {
+		view->impl->set_urgent(view, view_is_urgent(view));
+	}
+}
+
+void view_request_set_urgent(struct sway_view *view, bool enable) {
+	if (!view->allow_request_urgent) {
+		sway_log(SWAY_DEBUG, "View %p may not set its own urgency", view);
+	} else if (!enable && view->urgent_timer) {
+		// The view is in the timeout period. We'll ignore the request to
+		// unset urgency so that the view remains urgent until the timer clears
+		// it.
+	} else {
+		view_set_urgent(view, enable);
+	}
+	// The client may already have recorded its request as granted, e.g.
+	// Xwayland updates _NET_WM_STATE itself, so tell it the outcome
+	view_send_urgent(view);
 }
 
 void view_set_csd_from_server(struct sway_view *view, bool enabled) {
@@ -991,6 +1013,11 @@ void view_unmap(struct sway_view *view) {
 	struct sway_container *parent = view->container->pending.parent;
 	struct sway_workspace *ws = view->container->pending.workspace;
 	container_begin_destroy(view->container);
+	// A view that maps again starts out non-urgent, like a new window
+	if (view_is_urgent(view)) {
+		view->urgent = (struct timespec){ 0 };
+		view_send_urgent(view);
+	}
 	if (parent) {
 		container_reap_empty(parent);
 	} else if (ws) {
@@ -1213,10 +1240,18 @@ void view_set_urgent(struct sway_view *view, bool enable) {
 		}
 	}
 
+	view_send_urgent(view);
+
 	ipc_event_window(view->container, "urgent");
 
 	if (!container_is_scratchpad_hidden_or_child(view->container)) {
 		workspace_detect_urgent(view->container->pending.workspace);
+	}
+
+	// As in i3, rules are checked again so urgent criteria can match. This
+	// comes last because a rule may focus the view, which clears urgency.
+	if (enable) {
+		view_execute_criteria(view);
 	}
 }
 

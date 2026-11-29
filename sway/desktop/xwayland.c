@@ -299,6 +299,16 @@ static void set_tiled(struct sway_view *view, bool tiled) {
 	wlr_xwayland_surface_set_maximized(surface, tiled, tiled);
 }
 
+static void set_urgent(struct sway_view *view, bool urgent) {
+	if (xwayland_view_from_view(view) == NULL) {
+		return;
+	}
+	struct wlr_xwayland_surface *surface = view->wlr_xwayland_surface;
+	if (surface->demands_attention != urgent) {
+		wlr_xwayland_surface_set_demands_attention(surface, urgent);
+	}
+}
+
 static void set_fullscreen(struct sway_view *view, bool fullscreen) {
 	if (xwayland_view_from_view(view) == NULL) {
 		return;
@@ -405,6 +415,7 @@ static const struct sway_view_impl view_impl = {
 	.configure = configure,
 	.set_activated = set_activated,
 	.set_tiled = set_tiled,
+	.set_urgent = set_urgent,
 	.set_fullscreen = set_fullscreen,
 	.wants_floating = wants_floating,
 	.is_transient_for = is_transient_for,
@@ -478,6 +489,7 @@ static void handle_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&xwayland_view->set_startup_id.link);
 	wl_list_remove(&xwayland_view->set_window_type.link);
 	wl_list_remove(&xwayland_view->set_hints.link);
+	wl_list_remove(&xwayland_view->request_demands_attention.link);
 	wl_list_remove(&xwayland_view->set_decorations.link);
 	wl_list_remove(&xwayland_view->associate.link);
 	wl_list_remove(&xwayland_view->dissociate.link);
@@ -542,6 +554,13 @@ static void handle_map(struct wl_listener *listener, void *data) {
 
 	xwayland_view->image_capture_scene_surface =
 		wlr_scene_surface_create(&xwayland_view->view.image_capture_scene->tree, xsurface->surface);
+
+	// Urgency requested before mapping, now that window rules and focus on
+	// map have been applied
+	if ((xsurface->hints && xcb_icccm_wm_hints_get_urgency(xsurface->hints)) ||
+			xsurface->demands_attention) {
+		view_request_set_urgent(view, true);
+	}
 
 	transaction_commit_dirty();
 }
@@ -761,16 +780,25 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
-	const bool hints_urgency = xcb_icccm_wm_hints_get_urgency(xsurface->hints);
-	if (!hints_urgency && view->urgent_timer) {
-		// The view is in the timeout period. We'll ignore the request to
-		// unset urgency so that the view remains urgent until the timer clears
-		// it.
+	// hints is NULL when the client removed WM_HINTS
+	const bool hints_urgency = xsurface->hints &&
+		xcb_icccm_wm_hints_get_urgency(xsurface->hints);
+	view_request_set_urgent(view, hints_urgency);
+	transaction_commit_dirty();
+}
+
+static void handle_request_demands_attention(struct wl_listener *listener,
+		void *data) {
+	struct sway_xwayland_view *xwayland_view =
+		wl_container_of(listener, xwayland_view, request_demands_attention);
+	struct sway_view *view = &xwayland_view->view;
+	struct wlr_xwayland_surface *xsurface = view->wlr_xwayland_surface;
+	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
+		// Handled on map
 		return;
 	}
-	if (view->allow_request_urgent) {
-		view_set_urgent(view, hints_urgency);
-	}
+	view_request_set_urgent(view, xsurface->demands_attention);
+	transaction_commit_dirty();
 }
 
 static void handle_associate(struct wl_listener *listener, void *data) {
@@ -858,6 +886,11 @@ struct sway_xwayland_view *create_xwayland_view(struct wlr_xwayland_surface *xsu
 
 	wl_signal_add(&xsurface->events.set_hints, &xwayland_view->set_hints);
 	xwayland_view->set_hints.notify = handle_set_hints;
+
+	wl_signal_add(&xsurface->events.request_demands_attention,
+		&xwayland_view->request_demands_attention);
+	xwayland_view->request_demands_attention.notify =
+		handle_request_demands_attention;
 
 	wl_signal_add(&xsurface->events.set_decorations,
 			&xwayland_view->set_decorations);
