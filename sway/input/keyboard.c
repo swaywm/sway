@@ -327,6 +327,10 @@ static size_t keyboard_keysyms_translated(struct sway_keyboard *keyboard,
 		xkb_keycode_t keycode, const xkb_keysym_t **keysyms,
 		uint32_t *modifiers) {
 	*modifiers = wlr_keyboard_get_modifiers(keyboard->wlr);
+	if (!keyboard->wlr->xkb_state) {
+		*keysyms = NULL;
+		return 0;
+	}
 	xkb_mod_mask_t consumed = xkb_state_key_get_consumed_mods2(
 		keyboard->wlr->xkb_state, keycode, XKB_CONSUMED_MODE_XKB);
 	*modifiers = *modifiers & ~consumed;
@@ -348,6 +352,10 @@ static size_t keyboard_keysyms_raw(struct sway_keyboard *keyboard,
 		xkb_keycode_t keycode, const xkb_keysym_t **keysyms,
 		uint32_t *modifiers) {
 	*modifiers = wlr_keyboard_get_modifiers(keyboard->wlr);
+	if (!keyboard->wlr->xkb_state) {
+		*keysyms = NULL;
+		return 0;
+	}
 
 	xkb_layout_index_t layout_index = xkb_state_key_get_layout(
 		keyboard->wlr->xkb_state, keycode);
