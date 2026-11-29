@@ -553,6 +553,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 
 	// save focus, in case it needs to be restored
 	struct sway_node *focus = seat_get_focus(seat);
+	bool focus_in_container = focus && (focus == &container->node ||
+		node_has_ancestor(focus, &container->node));
 
 	// move container
 	if (container_is_scratchpad_hidden_or_child(container)) {
@@ -596,7 +598,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	}
 
 	// restore focus
-	if (focus == &container->node) {
+	if (focus_in_container && old_ws &&
+			!node_has_ancestor(focus, &old_ws->node)) {
 		focus = NULL;
 		if (old_parent) {
 			focus = seat_get_focus_inactive(seat, &old_parent->node);
