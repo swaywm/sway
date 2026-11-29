@@ -46,6 +46,8 @@ struct swaybar {
 	struct wl_list unused_outputs; // swaybar_output::link
 	struct wl_list seats; // swaybar_seat::link
 
+	char *primary_output; // name of the primary output, NULL if none
+
 #if HAVE_TRAY
 	struct swaybar_tray *tray;
 #endif
@@ -97,8 +99,14 @@ void bar_teardown(struct swaybar *bar);
 void set_bar_dirty(struct swaybar *bar);
 
 /*
+ * Returns whether an output name from the bar configuration (a name, an
+ * identifier, "primary" or "nonprimary") designates the given output.
+ */
+bool bar_output_matches(const struct swaybar_output *output, const char *name);
+
+/*
  * Moves outputs between the used and unused lists to follow the bar
- * configuration.
+ * configuration and the primary output.
  */
 void bar_update_outputs(struct swaybar *bar);
 

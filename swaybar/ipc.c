@@ -408,6 +408,40 @@ bool ipc_get_workspaces(struct swaybar *bar) {
 	return determine_bar_visibility(bar, false);
 }
 
+bool ipc_get_primary_output(struct swaybar *bar) {
+	uint32_t len = 0;
+	char *res = ipc_single_command(bar->ipc_socketfd,
+			IPC_GET_OUTPUTS, NULL, &len);
+	json_object *results = json_tokener_parse(res);
+	free(res);
+	if (!results) {
+		return false;
+	}
+
+	const char *primary = NULL;
+	size_t length = json_object_is_type(results, json_type_array) ?
+		json_object_array_length(results) : 0;
+	for (size_t i = 0; i < length; ++i) {
+		json_object *output_json = json_object_array_get_idx(results, i);
+		json_object *name, *is_primary;
+		if (json_object_object_get_ex(output_json, "name", &name) &&
+				json_object_object_get_ex(output_json, "primary", &is_primary) &&
+				json_object_get_boolean(is_primary)) {
+			primary = json_object_get_string(name);
+			break;
+		}
+	}
+
+	bool changed = (primary == NULL) != (bar->primary_output == NULL) ||
+		(primary && strcmp(primary, bar->primary_output) != 0);
+	if (changed) {
+		free(bar->primary_output);
+		bar->primary_output = primary ? strdup(primary) : NULL;
+	}
+	json_object_put(results);
+	return changed;
+}
+
 void ipc_execute_binding(struct swaybar *bar, struct swaybar_binding *bind) {
 	sway_log(SWAY_DEBUG, "Executing binding for button %u (release=%d): `%s`",
 			bind->button, bind->release, bind->command);
@@ -448,11 +482,12 @@ bool ipc_initialize(struct swaybar *bar) {
 	}
 	free(res);
 
-	char *subscribe =
-		"[ \"barconfig_update\", \"bar_state_update\", \"mode\", \"workspace\" ]";
+	char *subscribe = "[ \"barconfig_update\", \"bar_state_update\", "
+		"\"mode\", \"workspace\", \"output\" ]";
 	len = strlen(subscribe);
 	free(ipc_single_command(bar->ipc_event_socketfd,
 			IPC_SUBSCRIBE, subscribe, &len));
+	ipc_get_primary_output(bar);
 	return true;
 }
 
@@ -590,6 +625,19 @@ bool handle_ipc_readable(struct swaybar *bar) {
 		break;
 	case IPC_EVENT_BAR_STATE_UPDATE:
 		bar_is_dirty = handle_bar_state_update(bar, result);
+		break;
+	case IPC_EVENT_OUTPUT:
+		// Bars and trays on the primary or the non-primary outputs follow
+		// a change of the primary output
+		bar_is_dirty = ipc_get_primary_output(bar);
+		if (bar_is_dirty) {
+			bar_update_outputs(bar);
+			if (bar->config->workspace_buttons) {
+				ipc_get_workspaces(bar);
+			} else {
+				determine_bar_visibility(bar, false);
+			}
+		}
 		break;
 	default:
 		bar_is_dirty = false;
