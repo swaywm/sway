@@ -486,9 +486,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			if (!no_auto_back_and_forth && config->auto_back_and_forth &&
 					seat->prev_workspace_name) {
 				// auto back and forth move
-				if (old_ws && old_ws->name &&
-						strcmp(old_ws->name, ws_name) == 0) {
-					// if target workspace is the current one
+				if (ws && ws == seat_get_focused_workspace(seat)) {
+					// if target workspace is the focused one
 					free(ws_name);
 					ws_name = strdup(seat->prev_workspace_name);
 					ws = workspace_by_name(ws_name);
