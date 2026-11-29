@@ -407,7 +407,7 @@ static void handle_request_fullscreen(struct wl_listener *listener, void *data) 
 	if (req->fullscreen && req->fullscreen_output && req->fullscreen_output->data) {
 		struct sway_output *output = req->fullscreen_output->data;
 		struct sway_workspace *ws = output_get_active_workspace(output);
-		if (ws && !container_is_scratchpad_hidden(container) &&
+		if (ws && !container_is_scratchpad_hidden_or_child(container) &&
 				container->pending.workspace != ws) {
 			if (container_is_floating(container)) {
 				workspace_add_floating(ws, container);
