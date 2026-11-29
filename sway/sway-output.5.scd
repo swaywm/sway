@@ -132,6 +132,13 @@ must be separated by one space. For example:
 *output* <name> dpms on|off|toggle
 	Deprecated. Alias for _power_.
 
+*output* <name> primary on|off
+	Designates the output as the primary output, or takes the designation
+	away from it. At most one output is primary: _on_ takes the designation
+	away from every other output. _output \* primary off_ clears it
+	everywhere, while _output \* primary on_ is an error. While the primary
+	output is disabled or disconnected, no output is primary.
+
 *output* <name> max_render_time off|<msec>
 	Controls when sway composites the output, as a positive number of
 	milliseconds before the next display refresh. A smaller number leads to

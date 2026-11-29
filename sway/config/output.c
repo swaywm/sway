@@ -80,6 +80,7 @@ struct output_config *new_output_config(const char *name) {
 	oc->power = -1;
 	oc->allow_tearing = -1;
 	oc->hdr = -1;
+	oc->primary = -1;
 	return oc;
 }
 
@@ -157,6 +158,9 @@ static void supersede_output_config(struct output_config *dst, struct output_con
 	}
 	if (src->hdr != -1) {
 		dst->hdr = -1;
+	}
+	if (src->primary != -1) {
+		dst->primary = -1;
 	}
 }
 
@@ -236,6 +240,9 @@ static void merge_output_config(struct output_config *dst, struct output_config 
 	if (src->hdr != -1) {
 		dst->hdr = src->hdr;
 	}
+	if (src->primary != -1) {
+		dst->primary = src->primary;
+	}
 }
 
 void store_output_config(struct output_config *oc) {
@@ -261,6 +268,12 @@ void store_output_config(struct output_config *oc) {
 			continue;
 		}
 
+		// At most one output is primary: designating one takes the
+		// designation away from every other output
+		if (oc->primary == 1 && old->primary == 1) {
+			old->primary = -1;
+		}
+
 		// If the new config is a wildcard config we supersede all non-wildcard
 		// configs. Old wildcard configs have already been handled above.
 		if (wildcard) {
@@ -278,11 +291,11 @@ void store_output_config(struct output_config *oc) {
 
 	sway_log(SWAY_DEBUG, "Config stored for output %s (enabled: %d) (%dx%d@%fHz "
 		"position %d,%d scale %f subpixel %s transform %d) (bg %s %s) (power %d) "
-		"(max render time: %d) (allow tearing: %d) (hdr: %d)",
+		"(max render time: %d) (allow tearing: %d) (hdr: %d) (primary: %d)",
 		oc->name, oc->enabled, oc->width, oc->height, oc->refresh_rate,
 		oc->x, oc->y, oc->scale, sway_wl_output_subpixel_to_string(oc->subpixel),
 		oc->transform, oc->background, oc->background_option, oc->power,
-		oc->max_render_time, oc->allow_tearing, oc->hdr);
+		oc->max_render_time, oc->allow_tearing, oc->hdr, oc->primary);
 
 	// If the configuration was not merged into an existing configuration, add
 	// it to the list. Otherwise we're done with it and can free it.

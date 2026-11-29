@@ -116,6 +116,14 @@ void output_enable(struct sway_output *output);
 
 void output_disable(struct sway_output *output);
 
+/**
+ * Returns the output designated as primary by the output configuration, if
+ * it is enabled.
+ */
+struct sway_output *output_get_primary(void);
+
+bool output_is_primary(struct sway_output *output);
+
 struct sway_workspace *output_get_active_workspace(struct sway_output *output);
 
 void output_for_each_workspace(struct sway_output *output,

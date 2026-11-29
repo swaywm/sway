@@ -4,6 +4,7 @@
 #include <strings.h>
 #include <wlr/types/wlr_ext_workspace_v1.h>
 #include "sway/tree/workspace.h"
+#include "sway/config.h"
 #include "sway/ipc-server.h"
 #include "sway/layers.h"
 #include "sway/output.h"
@@ -296,6 +297,23 @@ void output_disable(struct sway_output *output) {
 	destroy_layers(output);
 	output_evacuate(output);
 	sway_ext_workspace_output_disable(output);
+}
+
+struct sway_output *output_get_primary(void) {
+	for (int i = 0; i < root->outputs->length; i++) {
+		struct sway_output *output = root->outputs->items[i];
+		struct output_config *oc = find_output_config(output);
+		bool primary = oc && oc->primary == 1;
+		free_output_config(oc);
+		if (primary) {
+			return output;
+		}
+	}
+	return NULL;
+}
+
+bool output_is_primary(struct sway_output *output) {
+	return output->enabled && output == output_get_primary();
 }
 
 void output_begin_destroy(struct sway_output *output) {
