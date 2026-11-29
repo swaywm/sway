@@ -155,7 +155,6 @@ void root_scratchpad_remove_container(struct sway_container *con) {
 	int index = list_find(root->scratchpad, con);
 	if (index != -1) {
 		list_del(root->scratchpad, index);
-		ipc_event_window(con, "move");
 	}
 }
 
