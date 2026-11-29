@@ -491,38 +491,12 @@ static bool handle_barconfig_update(struct swaybar *bar, const char *payload,
 	struct swaybar_config *oldcfg = bar->config;
 	bar->config = newcfg;
 
-	struct swaybar_output *output, *tmp_output;
-	wl_list_for_each_safe(output, tmp_output, &bar->outputs, link) {
-		bool found = wl_list_empty(&newcfg->outputs);
-		struct config_output *coutput;
-		wl_list_for_each(coutput, &newcfg->outputs, link) {
-			if (strcmp(coutput->name, output->name) == 0 ||
-					strcmp(coutput->name, output->identifier) == 0) {
-				found = true;
-				break;
-			}
-		}
-		if (!found) {
-			destroy_layer_surface(output);
-			wl_list_remove(&output->link);
-			wl_list_insert(&bar->unused_outputs, &output->link);
-		} else if (!pango_font_description_equal(oldcfg->font_description, newcfg->font_description)) {
+	bar_update_outputs(bar);
+	if (!pango_font_description_equal(oldcfg->font_description,
+			newcfg->font_description)) {
+		struct swaybar_output *output;
+		wl_list_for_each(output, &bar->outputs, link) {
 			output->height = 0;  // force update height
-		}
-	}
-	wl_list_for_each_safe(output, tmp_output, &bar->unused_outputs, link) {
-		bool found = wl_list_empty(&newcfg->outputs);
-		struct config_output *coutput;
-		wl_list_for_each(coutput, &newcfg->outputs, link) {
-			if (strcmp(coutput->name, output->name) == 0 ||
-					strcmp(coutput->name, output->identifier) == 0) {
-				found = true;
-				break;
-			}
-		}
-		if (found) {
-			wl_list_remove(&output->link);
-			wl_list_insert(&bar->outputs, &output->link);
 		}
 	}
 

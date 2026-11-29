@@ -97,6 +97,12 @@ void bar_teardown(struct swaybar *bar);
 void set_bar_dirty(struct swaybar *bar);
 
 /*
+ * Moves outputs between the used and unused lists to follow the bar
+ * configuration.
+ */
+void bar_update_outputs(struct swaybar *bar);
+
+/*
  * Determines whether the bar should be visible and changes it to be so.
  * If the current visibility of the bar is the different to what it should be,
  * then it adds or destroys the layer surface as required,

@@ -189,6 +189,27 @@ static bool bar_uses_output(struct swaybar_output *output) {
 	return false;
 }
 
+void bar_update_outputs(struct swaybar *bar) {
+	struct swaybar_output *output, *tmp;
+	wl_list_for_each_safe(output, tmp, &bar->outputs, link) {
+		if (!bar_uses_output(output)) {
+			destroy_layer_surface(output);
+			wl_list_remove(&output->link);
+			wl_list_insert(&bar->unused_outputs, &output->link);
+		}
+	}
+	wl_list_for_each_safe(output, tmp, &bar->unused_outputs, link) {
+		if (bar_uses_output(output)) {
+			wl_list_remove(&output->link);
+			wl_list_insert(&bar->outputs, &output->link);
+			if (!output->surface) {
+				output->surface = wl_compositor_create_surface(bar->compositor);
+				assert(output->surface);
+			}
+		}
+	}
+}
+
 static void output_geometry(void *data, struct wl_output *wl_output, int32_t x,
 		int32_t y, int32_t width_mm, int32_t height_mm, int32_t subpixel,
 		const char *make, const char *model, int32_t transform) {
