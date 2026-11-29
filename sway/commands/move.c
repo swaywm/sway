@@ -717,7 +717,10 @@ static struct cmd_results *cmd_move_in_direction(
 			ly += move_amt;
 			break;
 		}
-		container_floating_move_to(container, lx, ly);
+		if (intersects_output_layout(container, lx, ly)) {
+			container_floating_move_to(container, lx, ly);
+		}
+
 		return cmd_results_new(CMD_SUCCESS, NULL);
 	}
 	struct sway_workspace *old_ws = container->pending.workspace;
