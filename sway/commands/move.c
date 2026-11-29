@@ -668,6 +668,17 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
 
+static bool intersects_output_layout(struct sway_container *container,
+		double lx, double ly) {
+	struct wlr_box box = {
+		.x = lx,
+		.y = ly,
+		.width = container->pending.width,
+		.height = container->pending.height,
+	};
+	return wlr_output_layout_intersects(root->output_layout, NULL, &box);
+}
+
 static struct cmd_results *cmd_move_in_direction(
 		enum wlr_direction direction, int argc, char **argv) {
 	int move_amt = 10;
@@ -913,6 +924,11 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 		lx.amount += ws->x;
 		ly.amount += ws->y;
 	}
+	if (!intersects_output_layout(container, lx.amount, ly.amount)) {
+		return cmd_results_new(CMD_FAILURE,
+				"Cannot move window/container out of bounds");
+	}
+
 	container_floating_move_to(container, lx.amount, ly.amount);
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
