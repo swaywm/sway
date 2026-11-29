@@ -76,6 +76,42 @@ static struct sway_output *output_in_direction(const char *direction_string,
 	return output_by_name_or_id(direction_string);
 }
 
+struct output_list_reference {
+	struct sway_output *output;
+	int lx, ly;
+};
+
+static struct sway_output *output_list_resolve(const char *name, void *data) {
+	struct output_list_reference *ref = data;
+	return output_in_direction(name, ref->output, ref->lx, ref->ly);
+}
+
+/**
+ * Resolves the outputs named by a move command. A single output is looked up
+ * as before; several outputs, or "nonprimary", are cycled through.
+ */
+static struct sway_output *output_from_args(int argc, char **argv,
+		struct sway_output *reference, int ref_lx, int ref_ly) {
+	if (argc == 1 && strcasecmp(argv[0], "nonprimary") != 0) {
+		return output_in_direction(argv[0], reference, ref_lx, ref_ly);
+	}
+	struct output_list_reference ref = {
+		.output = reference,
+		.lx = ref_lx,
+		.ly = ref_ly,
+	};
+	return output_list_find_next(reference, argc, argv,
+			output_list_resolve, &ref);
+}
+
+static struct cmd_results *output_not_found(int argc, char **argv) {
+	char *names = join_args(argv, argc);
+	struct cmd_results *res = cmd_results_new(CMD_FAILURE,
+		"Can't find output with name/direction '%s'", names);
+	free(names);
+	return res;
+}
+
 static bool is_parallel(enum sway_container_layout layout,
 		enum wlr_direction dir) {
 	switch (layout) {
@@ -516,11 +552,10 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 		struct sway_container *dst = seat_get_focus_inactive_tiling(seat, ws);
 		destination = dst ? &dst->node : &ws->node;
 	} else if (strcasecmp(argv[0], "output") == 0) {
-		struct sway_output *new_output = output_in_direction(argv[1],
+		struct sway_output *new_output = output_from_args(argc - 1, argv + 1,
 				old_output, container->pending.x, container->pending.y);
 		if (!new_output) {
-			return cmd_results_new(CMD_FAILURE,
-				"Can't find output with name/direction '%s'", argv[1]);
+			return output_not_found(argc - 1, argv + 1);
 		}
 		destination = seat_get_focus_inactive(seat, &new_output->node);
 	} else if (strcasecmp(argv[0], "mark") == 0) {
@@ -650,11 +685,10 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	struct sway_output *old_output = workspace->output;
 	int center_x = workspace->width / 2 + workspace->x,
 		center_y = workspace->height / 2 + workspace->y;
-	struct sway_output *new_output = output_in_direction(argv[0],
+	struct sway_output *new_output = output_from_args(argc, argv,
 			old_output, center_x, center_y);
 	if (!new_output) {
-		return cmd_results_new(CMD_FAILURE,
-			"Can't find output with name/direction '%s'", argv[0]);
+		return output_not_found(argc, argv);
 	}
 	workspace_move_to_output(workspace, new_output);
 

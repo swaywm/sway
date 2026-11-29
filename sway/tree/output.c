@@ -344,6 +344,33 @@ struct sway_output *output_get_first_nonprimary(void) {
 	return output;
 }
 
+struct sway_output *output_list_find_next(struct sway_output *current,
+		int argc, char **argv, output_list_resolve_func_t resolve, void *data) {
+	list_t *outputs = create_list();
+	for (int i = 0; i < argc; i++) {
+		if (strcasecmp(argv[i], "nonprimary") == 0) {
+			list_t *nonprimary = output_get_nonprimary();
+			list_cat(outputs, nonprimary);
+			list_free(nonprimary);
+		} else {
+			struct sway_output *output = resolve(argv[i], data);
+			if (output) {
+				list_add(outputs, output);
+			}
+		}
+	}
+
+	struct sway_output *target = NULL;
+	int index = current ? list_find(outputs, current) : -1;
+	if (index >= 0 && index + 1 < outputs->length) {
+		target = outputs->items[index + 1];
+	} else if (outputs->length) {
+		target = outputs->items[0];
+	}
+	list_free(outputs);
+	return target;
+}
+
 void output_begin_destroy(struct sway_output *output) {
 	if (!sway_assert(!output->enabled, "Expected a disabled output")) {
 		return;

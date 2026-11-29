@@ -142,6 +142,21 @@ list_t *output_get_nonprimary(void);
 
 struct sway_output *output_get_first_nonprimary(void);
 
+typedef struct sway_output *(*output_list_resolve_func_t)(const char *name,
+		void *data);
+
+/**
+ * Picks the target of a command naming several outputs, as i3 does. Each
+ * name is resolved with the given function, except "nonprimary", which
+ * stands for every non-primary output in the order of
+ * output_get_nonprimary. Names that resolve to nothing are skipped. If the
+ * current output is in the resulting list, the output following it is
+ * returned, wrapping around; otherwise the first one. Returns NULL if the
+ * list is empty.
+ */
+struct sway_output *output_list_find_next(struct sway_output *current,
+		int argc, char **argv, output_list_resolve_func_t resolve, void *data);
+
 struct sway_workspace *output_get_active_workspace(struct sway_output *output);
 
 void output_for_each_workspace(struct sway_output *output,

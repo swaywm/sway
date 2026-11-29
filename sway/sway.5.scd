@@ -142,6 +142,13 @@ They are expected to be used with *bindsym* or at runtime through *swaymsg*(1).
 *focus* output <name>
 	Moves focus to the named output.
 
+*focus* output <outputs...>
+	Moves focus to the output that follows the focused one in the list of
+	_outputs_, wrapping around, or to the first listed output if the focused
+	output isn't listed. Outputs that aren't available are skipped.
+	_nonprimary_ stands for every non-primary output, from left to right, then
+	from top to bottom (see *primary* in *sway-output*(5)).
+
 *focus* tiling
 	Sets focus to the last focused tiling container.
 
@@ -275,6 +282,10 @@ set|plus|minus|toggle <amount>
 	Moves the focused container to next output in the specified
 	direction.
 
+*move* [container|window] [to] output <outputs...>
+	Moves the focused container through the listed outputs, as *focus* output
+	does with several outputs.
+
 *move* [container|window] [to] scratchpad
 	Moves the focused container to the scratchpad.
 
@@ -289,6 +300,10 @@ set|plus|minus|toggle <amount>
 
 *move* workspace to [output] up|right|down|left
 	Moves the focused workspace to next output in the specified direction.
+
+*move* workspace [to] output <outputs...>
+	Moves the focused workspace through the listed outputs, as *focus* output
+	does with several outputs.
 
 *nop* <comment>
 	A no operation command that can be used to override default behaviour. The
