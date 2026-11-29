@@ -1103,6 +1103,16 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
 		arrange_layers(cfg->output);
 	}
 
+	// Outputs get their initial workspace once all of them are enabled and
+	// placed, so that workspace assignments to "primary" or "nonprimary" see
+	// the whole new layout, whatever order the outputs were enabled in.
+	for (size_t idx = 0; idx < configs_len; idx++) {
+		struct matched_output_config *cfg = &configs[idx];
+		if (cfg->output->enabled) {
+			output_ensure_workspace(cfg->output);
+		}
+	}
+
 	arrange_root();
 	arrange_locks();
 	update_output_manager_config(&server);

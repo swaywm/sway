@@ -47,6 +47,15 @@ struct cmd_results *cmd_output(int argc, char **argv) {
 				"Refusing to configure the no op output");
 	}
 
+	// Which outputs these names stand for depends on the output
+	// configuration, so they can't be configured themselves.
+	if (strcasecmp(argv[0], "primary") == 0 ||
+			strcasecmp(argv[0], "nonprimary") == 0) {
+		return cmd_results_new(CMD_INVALID,
+				"Output '%s' can't be configured, name the output instead",
+				argv[0]);
+	}
+
 	struct output_config *output = NULL;
 	if (strcmp(argv[0], "-") == 0 || strcmp(argv[0], "--") == 0) {
 		if (config->reading) {

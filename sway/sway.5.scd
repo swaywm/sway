@@ -961,7 +961,8 @@ The default colors are:
 	Multiple outputs can be listed and the first available will be used. If the
 	workspace gets placed on an output further down the list and an output that
 	is higher on the list becomes available, the workspace will be moved to the
-	higher priority output.
+	higher priority output. _primary_ and _nonprimary_ can be listed as well
+	(see *primary* in *sway-output*(5)).
 
 	This command does not affect existing workspaces. To move an existing
 	workspace, use the _move_ command in combination with the _workspace_

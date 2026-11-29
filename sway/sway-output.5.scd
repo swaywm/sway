@@ -139,6 +139,11 @@ must be separated by one space. For example:
 	everywhere, while _output \* primary on_ is an error. While the primary
 	output is disabled or disconnected, no output is primary.
 
+	Commands that take an output name accept _primary_ for the primary output
+	and _nonprimary_ for the first other enabled output, from left to right,
+	then from top to bottom. Changing the primary output doesn't move existing
+	workspaces. _primary_ and _nonprimary_ can't be configured with *output*.
+
 *output* <name> max_render_time off|<msec>
 	Controls when sway composites the output, as a positive number of
 	milliseconds before the next display refresh. A smaller number leads to

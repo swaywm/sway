@@ -45,6 +45,12 @@ bool output_match_name_or_id(struct sway_output *output,
 	if (strcmp(name_or_id, "*") == 0) {
 		return true;
 	}
+	if (strcasecmp(name_or_id, "primary") == 0) {
+		return output_is_primary(output);
+	}
+	if (strcasecmp(name_or_id, "nonprimary") == 0) {
+		return output == output_get_first_nonprimary();
+	}
 
 	char identifier[128];
 	output_get_identifier(identifier, sizeof(identifier), output);

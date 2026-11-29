@@ -48,13 +48,8 @@ static void restore_workspaces(struct sway_output *output) {
 				j--;
 			}
 		}
-
-		if (other->workspaces->length == 0) {
-			char *next = workspace_next_name(other->wlr_output->name);
-			struct sway_workspace *ws = workspace_create(other, next);
-			free(next);
-			ipc_event_workspace(NULL, ws, "init");
-		}
+		// An output left without workspaces gets a new one in
+		// output_ensure_workspace
 	}
 
 	// Saved workspaces
@@ -152,38 +147,43 @@ void output_enable(struct sway_output *output) {
 	if (!sway_assert(!output->enabled, "output is already enabled")) {
 		return;
 	}
-	struct wlr_output *wlr_output = output->wlr_output;
 	output->enabled = true;
 	list_add(root->outputs, output);
 
 	sway_ext_workspace_output_enable(output);
 	restore_workspaces(output);
 
-	struct sway_workspace *ws = NULL;
-	if (!output->workspaces->length) {
-		// Create workspace
-		char *ws_name = workspace_next_name(wlr_output->name);
-		sway_log(SWAY_DEBUG, "Creating default workspace %s", ws_name);
-		ws = workspace_create(output, ws_name);
-		// Set each seat's focus if not already set
-		struct sway_seat *seat = NULL;
-		wl_list_for_each(seat, &server.input->seats, link) {
-			if (!seat->has_focus) {
-				seat_set_focus_workspace(seat, ws);
-			}
-		}
-		free(ws_name);
-		ipc_event_workspace(NULL, ws, "init");
+	wl_signal_emit_mutable(&root->events.new_node, &output->node);
+}
+
+void output_ensure_workspace(struct sway_output *output) {
+	if (!sway_assert(output->enabled, "Expected an enabled output") ||
+			output->workspaces->length) {
+		return;
 	}
 
-	if (ws && config->default_orientation == L_NONE) {
+	char *ws_name = workspace_next_name(output->wlr_output->name);
+	sway_log(SWAY_DEBUG, "Creating default workspace %s", ws_name);
+	struct sway_workspace *ws = workspace_create(output, ws_name);
+	free(ws_name);
+	if (!ws) {
+		return;
+	}
+	// Set each seat's focus if not already set
+	struct sway_seat *seat = NULL;
+	wl_list_for_each(seat, &server.input->seats, link) {
+		if (!seat->has_focus) {
+			seat_set_focus_workspace(seat, ws);
+		}
+	}
+	ipc_event_workspace(NULL, ws, "init");
+
+	if (config->default_orientation == L_NONE) {
 		// Since the output transformation and resolution could have changed
 		// due to applying the output config, the previously set layout for the
 		// created workspace may not be correct for `default_orientation auto`
 		ws->layout = output_get_default_layout(output);
 	}
-
-	wl_signal_emit_mutable(&root->events.new_node, &output->node);
 }
 
 static void evacuate_sticky(struct sway_workspace *old_ws,
@@ -314,6 +314,34 @@ struct sway_output *output_get_primary(void) {
 
 bool output_is_primary(struct sway_output *output) {
 	return output->enabled && output == output_get_primary();
+}
+
+static bool output_precedes(struct sway_output *a, struct sway_output *b) {
+	return a->lx < b->lx || (a->lx == b->lx && a->ly < b->ly);
+}
+
+list_t *output_get_nonprimary(void) {
+	list_t *outputs = create_list();
+	struct sway_output *primary = output_get_primary();
+	for (int i = 0; i < root->outputs->length; i++) {
+		struct sway_output *output = root->outputs->items[i];
+		if (output == primary) {
+			continue;
+		}
+		int pos = outputs->length;
+		while (pos > 0 && output_precedes(output, outputs->items[pos - 1])) {
+			pos--;
+		}
+		list_insert(outputs, pos, output);
+	}
+	return outputs;
+}
+
+struct sway_output *output_get_first_nonprimary(void) {
+	list_t *outputs = output_get_nonprimary();
+	struct sway_output *output = outputs->length ? outputs->items[0] : NULL;
+	list_free(outputs);
+	return output;
 }
 
 void output_begin_destroy(struct sway_output *output) {

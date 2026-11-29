@@ -101,6 +101,11 @@ typedef void (*sway_surface_iterator_func_t)(struct sway_output *output,
 	struct sway_view *view, struct wlr_surface *surface, struct wlr_box *box,
 	void *user_data);
 
+/**
+ * Returns whether name_or_id designates the output: "*", the output's name
+ * or identifier, "primary" for the primary output, or "nonprimary" for the
+ * first non-primary output (see output_get_nonprimary).
+ */
 bool output_match_name_or_id(struct sway_output *output,
 	const char *name_or_id);
 
@@ -114,6 +119,11 @@ void output_sort_workspaces(struct sway_output *output);
 
 void output_enable(struct sway_output *output);
 
+/**
+ * Creates the initial workspace of an enabled output that has none.
+ */
+void output_ensure_workspace(struct sway_output *output);
+
 void output_disable(struct sway_output *output);
 
 /**
@@ -123,6 +133,14 @@ void output_disable(struct sway_output *output);
 struct sway_output *output_get_primary(void);
 
 bool output_is_primary(struct sway_output *output);
+
+/**
+ * Returns a new list of the enabled outputs other than the primary one,
+ * ordered left to right, then top to bottom. Free it with list_free.
+ */
+list_t *output_get_nonprimary(void);
+
+struct sway_output *output_get_first_nonprimary(void);
 
 struct sway_workspace *output_get_active_workspace(struct sway_output *output);
 
