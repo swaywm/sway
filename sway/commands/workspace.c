@@ -5,6 +5,8 @@
 #include "sway/commands.h"
 #include "sway/config.h"
 #include "sway/input/seat.h"
+#include "sway/tree/arrange.h"
+#include "sway/tree/container.h"
 #include "sway/tree/workspace.h"
 #include "list.h"
 #include "log.h"
@@ -172,11 +174,6 @@ struct cmd_results *cmd_workspace(int argc, char **argv) {
 					"Can't run this command while there's no outputs connected.");
 		}
 
-		if (root->fullscreen_global) {
-			return cmd_results_new(CMD_FAILURE,
-				"Can't switch workspaces while fullscreen global");
-		}
-
 		bool auto_back_and_forth = true;
 		while (strcasecmp(argv[0], "--no-auto-back-and-forth") == 0) {
 			auto_back_and_forth = false;
@@ -232,6 +229,10 @@ struct cmd_results *cmd_workspace(int argc, char **argv) {
 		}
 		if (!ws) {
 			return cmd_results_new(CMD_FAILURE, "No workspace to switch to");
+		}
+		if (root->fullscreen_global) {
+			container_fullscreen_disable(root->fullscreen_global);
+			arrange_root();
 		}
 		workspace_switch(ws);
 		seat_consider_warp_to_focus(seat);
