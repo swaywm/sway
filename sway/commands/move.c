@@ -132,7 +132,6 @@ static void container_move_to_container_from_direction(
 				workspace_insert_tiling(destination->pending.workspace,
 						container, index);
 			}
-			container->pending.width = container->pending.height = 0;
 			container->width_fraction = container->height_fraction = 0;
 			workspace_squash(destination->pending.workspace);
 		}
@@ -145,7 +144,6 @@ static void container_move_to_container_from_direction(
 			move_dir == WLR_DIRECTION_RIGHT || move_dir == WLR_DIRECTION_DOWN ?
 			0 : destination->pending.children->length;
 		container_insert_child(destination, container, index);
-		container->pending.width = container->pending.height = 0;
 		container->width_fraction = container->height_fraction = 0;
 		workspace_squash(destination->pending.workspace);
 		return;
@@ -168,7 +166,6 @@ static void container_move_to_container_from_direction(
 static void container_move_to_workspace_from_direction(
 		struct sway_container *container, struct sway_workspace *workspace,
 		enum wlr_direction move_dir) {
-	container->pending.width = container->pending.height = 0;
 	container->width_fraction = container->height_fraction = 0;
 
 	if (is_parallel(workspace->layout, move_dir)) {
@@ -224,7 +221,6 @@ static void container_move_to_workspace(struct sway_container *container,
 			workspace_unwrap_children(workspace, container);
 			container_reap_empty(container);
 		} else {
-			container->pending.width = container->pending.height = 0;
 			container->width_fraction = container->height_fraction = 0;
 			workspace_add_tiling(workspace, container);
 		}
@@ -251,7 +247,6 @@ static void container_move_to_container(struct sway_container *container,
 	struct sway_workspace *old_workspace = container->pending.workspace;
 
 	container_detach(container);
-	container->pending.width = container->pending.height = 0;
 	container->width_fraction = container->height_fraction = 0;
 
 	if (destination->view) {
@@ -338,7 +333,6 @@ static bool container_move_in_direction(struct sway_container *container,
 					move_dir == WLR_DIRECTION_LEFT ||
 					move_dir == WLR_DIRECTION_RIGHT ?
 					L_HORIZ : L_VERT;
-				container->pending.height = container->pending.width = 0;
 				container->height_fraction = container->width_fraction = 0;
 				workspace_update_representation(current->pending.workspace);
 				wrapped = true;
@@ -404,7 +398,6 @@ static bool container_move_in_direction(struct sway_container *container,
 			workspace_insert_tiling(ancestor->pending.workspace, container,
 					index + (offs < 0 ? 0 : 1));
 		}
-		ancestor->pending.height = ancestor->pending.width = 0;
 		ancestor->height_fraction = ancestor->width_fraction = 0;
 		if (old_parent) {
 			container_reap_empty(old_parent);
