@@ -472,6 +472,7 @@ static void handle_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&xwayland_view->request_move.link);
 	wl_list_remove(&xwayland_view->request_resize.link);
 	wl_list_remove(&xwayland_view->request_activate.link);
+	wl_list_remove(&xwayland_view->request_close.link);
 	wl_list_remove(&xwayland_view->set_title.link);
 	wl_list_remove(&xwayland_view->set_class.link);
 	wl_list_remove(&xwayland_view->set_role.link);
@@ -679,6 +680,19 @@ static void handle_request_activate(struct wl_listener *listener, void *data) {
 	transaction_commit_dirty();
 }
 
+static void handle_request_close(struct wl_listener *listener, void *data) {
+	struct sway_xwayland_view *xwayland_view =
+		wl_container_of(listener, xwayland_view, request_close);
+	struct sway_view *view = &xwayland_view->view;
+	struct wlr_xwayland_surface *xsurface = view->wlr_xwayland_surface;
+
+	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
+		return;
+	}
+
+	view_close(view);
+}
+
 static void handle_set_title(struct wl_listener *listener, void *data) {
 	struct sway_xwayland_view *xwayland_view =
 		wl_container_of(listener, xwayland_view, set_title);
@@ -830,6 +844,10 @@ struct sway_xwayland_view *create_xwayland_view(struct wlr_xwayland_surface *xsu
 	wl_signal_add(&xsurface->events.request_activate,
 		&xwayland_view->request_activate);
 	xwayland_view->request_activate.notify = handle_request_activate;
+
+	wl_signal_add(&xsurface->events.request_close,
+		&xwayland_view->request_close);
+	xwayland_view->request_close.notify = handle_request_close;
 
 	wl_signal_add(&xsurface->events.request_move,
 		&xwayland_view->request_move);
