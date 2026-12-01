@@ -775,7 +775,8 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
-	const bool hints_urgency = xcb_icccm_wm_hints_get_urgency(xsurface->hints);
+	const bool hints_urgency = xsurface->hints &&
+		xcb_icccm_wm_hints_get_urgency(xsurface->hints);
 	if (!hints_urgency && view->urgent_timer) {
 		// The view is in the timeout period. We'll ignore the request to
 		// unset urgency so that the view remains urgent until the timer clears
