@@ -1,9 +1,15 @@
 #include <string.h>
 #include "sway/commands.h"
 #include "sway/config.h"
+#include "sway/tree/container.h"
+#include "sway/tree/root.h"
 #include "log.h"
 #include "stringop.h"
 #include <pango/pangocairo.h>
+
+static void title_bar_update_iterator(struct sway_container *con, void *data) {
+	container_update_title_bar(con);
+}
 
 struct cmd_results *cmd_font(int argc, char **argv) {
 	struct cmd_results *error = NULL;
@@ -44,6 +50,10 @@ struct cmd_results *cmd_font(int argc, char **argv) {
 
 	config->font_description = font_description;
 	config_update_font_height();
+
+	if (config->active && !config->reading) {
+		root_for_each_container(title_bar_update_iterator, NULL);
+	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
