@@ -236,6 +236,7 @@ static void handle_new_foreign_toplevel_capture_request(struct wl_listener *list
 		view->image_capture_source = wlr_ext_image_capture_source_v1_create_with_scene_node(
 			&view->image_capture_scene->tree.node, server.wl_event_loop, server.allocator, server.renderer);
 		if (view->image_capture_source == NULL) {
+			wl_client_post_no_memory(request->client);
 			return;
 		}
 	}
