@@ -8,6 +8,7 @@
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/types/wlr_fractional_scale_v1.h>
 #include <wlr/types/wlr_output_layout.h>
+#include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_security_context_v1.h>
 #include <wlr/types/wlr_server_decoration.h>
 #include <wlr/types/wlr_subcompositor.h>
@@ -1014,6 +1015,11 @@ void view_unmap(struct sway_view *view) {
 			if (view_from_wlr_surface(constrain_surface) == view) {
 				sway_cursor_constrain(seat->cursor, NULL);
 			}
+		}
+		struct wlr_surface *focused_surface =
+			seat->wlr_seat->keyboard_state.focused_surface;
+		if (focused_surface && view_from_wlr_surface(focused_surface) == view) {
+			wlr_seat_keyboard_notify_clear_focus(seat->wlr_seat);
 		}
 		seat_consider_warp_to_focus(seat);
 	}
