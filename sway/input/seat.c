@@ -86,6 +86,7 @@ static void handle_seat_destroy(struct wl_listener *listener, void *data) {
 		seat_node_destroy(seat_node);
 	}
 	sway_input_method_relay_finish(&seat->im_relay);
+	seatop_end(seat);
 	sway_cursor_destroy(seat->cursor);
 	wl_list_remove(&seat->new_node.link);
 	wl_list_remove(&seat->request_start_drag.link);
