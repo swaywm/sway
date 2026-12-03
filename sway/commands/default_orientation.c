@@ -12,7 +12,7 @@ struct cmd_results *cmd_default_orientation(int argc, char **argv) {
 	} else if (strcasecmp(argv[0], "vertical") == 0) {
 		config->default_orientation = L_VERT;
 	} else if (strcasecmp(argv[0], "auto") == 0) {
-		// Do nothing
+		config->default_orientation = L_NONE;
 	} else {
 		return cmd_results_new(CMD_INVALID,
 				"Expected 'orientation <horizontal|vertical|auto>'");
