@@ -109,11 +109,7 @@ void tray_in(int fd, short mask, void *data) {
 }
 
 static int cmp_output(const void *item, const void *cmp_to) {
-	const struct swaybar_output *output = cmp_to;
-	if (output->identifier && strcmp(item, output->identifier) == 0) {
-		return 0;
-	}
-	return strcmp(item, output->name);
+	return bar_output_matches(cmp_to, item) ? 0 : 1;
 }
 
 uint32_t render_tray(cairo_t *cairo, struct swaybar_output *output, double *x) {

@@ -86,7 +86,10 @@ runtime.
 *output* <output>|\*
 	Restrict the bar to a certain output, can be specified multiple times. If
 	the output command is omitted, the bar will be displayed on all outputs. _\*_
-	can be given at any point to reset it back to all outputs.
+	can be given at any point to reset it back to all outputs. _primary_ stands
+	for the primary output and _nonprimary_ for every other output (see
+	*primary* in *sway-output*(5)). The bar follows changes of the primary
+	output.
 
 *pango_markup* enabled|disabled
 	Enables or disables pango markup for status lines. This has no effect on
@@ -176,7 +179,8 @@ ContextMenu|Activate|SecondaryActivate|ScrollDown|ScrollLeft|ScrollRight|ScrollU
 	Restrict the tray to a certain output, can be specified multiple times. If
 	omitted, the tray will be displayed on all outputs. Unlike i3bar, swaybar
 	can show icons on any number of bars and outputs without races. _\*_ can be
-	given at any point to reset it to display on all outputs.
+	given at any point to reset it to display on all outputs. _primary_ and
+	_nonprimary_ are accepted as for *output*.
 
 *icon_theme* <name>
 	Sets the icon theme that sway will look for item icons in. This option has

@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -174,19 +175,52 @@ bool determine_bar_visibility(struct swaybar *bar, bool moving_layer) {
 	return visible;
 }
 
+bool bar_output_matches(const struct swaybar_output *output, const char *name) {
+	const char *primary = output->bar->primary_output;
+	bool is_primary = primary && output->name &&
+		strcmp(output->name, primary) == 0;
+	if (strcasecmp(name, "primary") == 0) {
+		return is_primary;
+	}
+	if (strcasecmp(name, "nonprimary") == 0) {
+		return !is_primary;
+	}
+	return (output->name && strcmp(name, output->name) == 0) ||
+		(output->identifier && strcmp(name, output->identifier) == 0);
+}
+
 static bool bar_uses_output(struct swaybar_output *output) {
 	if (wl_list_empty(&output->bar->config->outputs)) {
 		return true;
 	}
-	char *identifier = output->identifier;
 	struct config_output *coutput;
 	wl_list_for_each(coutput, &output->bar->config->outputs, link) {
-		if (strcmp(coutput->name, output->name) == 0 ||
-				(identifier && strcmp(coutput->name, identifier) == 0)) {
+		if (bar_output_matches(output, coutput->name)) {
 			return true;
 		}
 	}
 	return false;
+}
+
+void bar_update_outputs(struct swaybar *bar) {
+	struct swaybar_output *output, *tmp;
+	wl_list_for_each_safe(output, tmp, &bar->outputs, link) {
+		if (!bar_uses_output(output)) {
+			destroy_layer_surface(output);
+			wl_list_remove(&output->link);
+			wl_list_insert(&bar->unused_outputs, &output->link);
+		}
+	}
+	wl_list_for_each_safe(output, tmp, &bar->unused_outputs, link) {
+		if (bar_uses_output(output)) {
+			wl_list_remove(&output->link);
+			wl_list_insert(&bar->outputs, &output->link);
+			if (!output->surface) {
+				output->surface = wl_compositor_create_surface(bar->compositor);
+				assert(output->surface);
+			}
+		}
+	}
 }
 
 static void output_geometry(void *data, struct wl_output *wl_output, int32_t x,
@@ -255,6 +289,10 @@ static void xdg_output_handle_done(void *data,
 	}
 
 	assert(output->name != NULL);
+	// The new output may be the primary one, which other outputs follow
+	if (ipc_get_primary_output(bar)) {
+		bar_update_outputs(bar);
+	}
 	if (!bar_uses_output(output)) {
 		wl_list_remove(&output->link);
 		wl_list_insert(&bar->unused_outputs, &output->link);
@@ -551,4 +589,5 @@ void bar_teardown(struct swaybar *bar) {
 	}
 	free(bar->id);
 	free(bar->mode);
+	free(bar->primary_output);
 }
