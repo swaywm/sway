@@ -1356,6 +1356,14 @@ void seat_unfocus_unless_client(struct sway_seat *seat, struct wl_client *client
 					now.tv_nsec / 1000, point->touch_id);
 		}
 	}
+	// An unmanaged Xwayland surface can have keyboard focus without being
+	// the focused node
+	struct wlr_surface *keyboard_focus =
+		seat->wlr_seat->keyboard_state.focused_surface;
+	if (keyboard_focus &&
+			wl_resource_get_client(keyboard_focus->resource) != client) {
+		seat_set_focus_surface(seat, NULL, false);
+	}
 }
 
 struct sway_node *seat_get_focus_inactive(struct sway_seat *seat,
