@@ -62,6 +62,11 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 			char *name;
 			if (req->create_workspace.name) {
+				if (workspace_name_is_internal(req->create_workspace.name)) {
+					sway_log(SWAY_ERROR, "Refusing to create internal workspace.");
+					break;
+				}
+
 				if (workspace_by_name(req->create_workspace.name)) {
 					sway_log(SWAY_ERROR, "Refusing to create workspace with duplicate name.");
 					break; // Already exists.
@@ -353,6 +358,10 @@ static bool workspace_valid_on_output(const char *output_name,
 	return false;
 }
 
+bool workspace_name_is_internal(const char *name) {
+	return has_prefix(name, "__");
+}
+
 static void workspace_name_from_binding(const struct sway_binding * binding,
 		const char* output_name, int *min_order, char **earliest_name) {
 	char *cmdlist = strdup(binding->command);
@@ -406,8 +415,9 @@ static void workspace_name_from_binding(const struct sway_binding * binding,
 			}
 		}
 
-		// Make sure that the workspace doesn't already exist
-		if (workspace_by_name(_target)) {
+		// Skip internal names and workspaces that already exist.
+		if (workspace_name_is_internal(_target) ||
+				workspace_by_name(_target)) {
 			free(_target);
 			free(dup);
 			return;
@@ -458,7 +468,8 @@ char *workspace_next_name(const char *output_name) {
 	for (int i = 0; i < config->workspace_configs->length; ++i) {
 		// Unlike with bindings, this does not guarantee order
 		const struct workspace_config *wsc = config->workspace_configs->items[i];
-		if (workspace_by_name(wsc->workspace)) {
+		if (workspace_name_is_internal(wsc->workspace) ||
+				workspace_by_name(wsc->workspace)) {
 			continue;
 		}
 		bool found = false;
