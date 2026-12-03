@@ -1596,17 +1596,9 @@ struct sway_container *container_split(struct sway_container *child,
 	bool set_focus = (seat_get_focus(seat) == &child->node);
 
 	if (container_is_floating(child)) {
-		// The wrapped child is no longer floating, so end its mouse
-		// operation like `container_set_floating`.
-		container_end_mouse_operation(child);
-
-		if (child->view) {
-			view_set_tiled(child->view, true);
-
-			if (child->view->using_csd) {
-				child->pending.border = child->saved_border;
-			}
-		}
+		// The wrapped child is no longer floating, so update it like
+		// `container_set_floating`.
+		set_floating(child, false);
 	}
 
 	struct sway_container *cont = container_create(NULL);
