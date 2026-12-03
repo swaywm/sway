@@ -952,6 +952,34 @@ void container_set_resizing(struct sway_container *con, bool resizing) {
 	}
 }
 
+// Update the view's tiled state, and its border and decoration mode if
+// it uses client-side decorations, then end the container's mouse
+// operations.
+static void set_floating(struct sway_container *con, bool enable) {
+	struct sway_view *view = con->view;
+	if (view) {
+		view_set_tiled(view, !enable);
+
+		if (view->using_csd) {
+			if (enable) {
+				con->saved_border = con->pending.border;
+				con->pending.border = B_CSD;
+			} else {
+				con->pending.border = con->saved_border;
+			}
+
+			if (view->xdg_decoration) {
+				struct sway_xdg_decoration *deco = view->xdg_decoration;
+				wlr_xdg_toplevel_decoration_v1_set_mode(deco->wlr_xdg_decoration,
+						enable ? WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE :
+						WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+			}
+		}
+	}
+
+	container_end_mouse_operation(con);
+}
+
 void container_set_floating(struct sway_container *container, bool enable) {
 	if (container_is_floating(container) == enable) {
 		return;
@@ -966,18 +994,7 @@ void container_set_floating(struct sway_container *container, bool enable) {
 		struct sway_container *old_parent = container->pending.parent;
 		container_detach(container);
 		workspace_add_floating(workspace, container);
-		if (container->view) {
-			view_set_tiled(container->view, false);
-			if (container->view->using_csd) {
-				container->saved_border = container->pending.border;
-				container->pending.border = B_CSD;
-				if (container->view->xdg_decoration) {
-					struct sway_xdg_decoration *deco = container->view->xdg_decoration;
-					wlr_xdg_toplevel_decoration_v1_set_mode(deco->wlr_xdg_decoration,
-							WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
-				}
-			}
-		}
+		set_floating(container, true);
 		container_floating_set_default_size(container);
 		container_floating_resize_and_center(container);
 		if (old_parent) {
@@ -1009,22 +1026,10 @@ void container_set_floating(struct sway_container *container, bool enable) {
 			other->pending.width = workspace->width;
 			other->pending.height = workspace->height;
 		}
-		if (container->view) {
-			view_set_tiled(container->view, true);
-			if (container->view->using_csd) {
-				container->pending.border = container->saved_border;
-				if (container->view->xdg_decoration) {
-					struct sway_xdg_decoration *deco = container->view->xdg_decoration;
-					wlr_xdg_toplevel_decoration_v1_set_mode(deco->wlr_xdg_decoration,
-							WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
-				}
-			}
-		}
+		set_floating(container, false);
 		container->width_fraction = 0;
 		container->height_fraction = 0;
 	}
-
-	container_end_mouse_operation(container);
 
 	ipc_event_window(container, "floating");
 }
@@ -1590,11 +1595,10 @@ struct sway_container *container_split(struct sway_container *child,
 	struct sway_seat *seat = input_manager_get_default_seat();
 	bool set_focus = (seat_get_focus(seat) == &child->node);
 
-	if (container_is_floating(child) && child->view) {
-		view_set_tiled(child->view, true);
-		if (child->view->using_csd) {
-			child->pending.border = child->saved_border;
-		}
+	if (container_is_floating(child)) {
+		// The wrapped child is no longer floating, so update it like
+		// `container_set_floating`.
+		set_floating(child, false);
 	}
 
 	struct sway_container *cont = container_create(NULL);
@@ -1910,7 +1914,17 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		stored_prev_name = strdup(seat->prev_workspace_name);
 	}
 
+	bool floating1 = container_is_floating(con1);
+	bool floating2 = container_is_floating(con2);
+
 	swap_places(con1, con2);
+
+	// One became floating and the other tiled, so update them like
+	// `container_set_floating`.
+	if (floating1 != floating2) {
+		set_floating(con1, floating2);
+		set_floating(con2, floating1);
+	}
 
 	if (!workspace_is_visible(vis1)) {
 		seat_set_focus(seat, seat_get_focus_inactive(seat, &vis1->node));
