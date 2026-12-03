@@ -1917,6 +1917,13 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		stored_prev_name = strdup(seat->prev_workspace_name);
 	}
 
+	// One becomes floating and the other tiled, so end their mouse
+	// operations like `container_set_floating`.
+	if (container_is_floating(con1) != container_is_floating(con2)) {
+		container_end_mouse_operation(con1);
+		container_end_mouse_operation(con2);
+	}
+
 	swap_places(con1, con2);
 
 	if (!workspace_is_visible(vis1)) {
