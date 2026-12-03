@@ -198,6 +198,7 @@ void status_line_free(struct status_line *status) {
 			wl_list_remove(&block->link);
 			i3bar_block_unref(block);
 		}
+		json_object_put(status->last_json);
 		json_tokener_free(status->tokener);
 	}
 	free(status->buffer);
