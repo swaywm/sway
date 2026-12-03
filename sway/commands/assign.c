@@ -2,6 +2,7 @@
 #include <string.h>
 #include "sway/commands.h"
 #include "sway/criteria.h"
+#include "sway/tree/workspace.h"
 #include "list.h"
 #include "log.h"
 #include "stringop.h"
@@ -53,6 +54,14 @@ struct cmd_results *cmd_assign(int argc, char **argv) {
 	}
 
 	criteria->target = join_args(argv, argc);
+	if (criteria->type == CT_ASSIGN_WORKSPACE &&
+			workspace_name_is_internal(criteria->target)) {
+		error = cmd_results_new(CMD_INVALID,
+				"You cannot assign to sway-internal workspaces ('%s')",
+				criteria->target);
+		criteria_destroy(criteria);
+		return error;
+	}
 
 	list_add(config->criteria, criteria);
 	sway_log(SWAY_DEBUG, "assign: '%s' -> '%s' added", criteria->raw,

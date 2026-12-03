@@ -480,6 +480,14 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 				ws = workspace_by_number(ws_name);
 			} else {
 				ws_name = join_args(argv + 1, argc - 1);
+				if (workspace_name_is_internal(ws_name)) {
+					error = cmd_results_new(CMD_FAILURE,
+							"You cannot move containers to sway-internal "
+							"workspaces ('%s')", ws_name);
+					free(ws_name);
+					return error;
+				}
+
 				ws = workspace_by_name(ws_name);
 			}
 

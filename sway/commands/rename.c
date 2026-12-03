@@ -81,6 +81,14 @@ struct cmd_results *cmd_rename(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID,
 				"Cannot use special workspace name '%s'", argv[argn]);
 	}
+	if (workspace_name_is_internal(new_name)) {
+		error = cmd_results_new(CMD_FAILURE,
+				"Cannot rename workspace to '%s': "
+				"names starting with __ are sway-internal", new_name);
+		free(new_name);
+		return error;
+	}
+
 	struct sway_workspace *tmp_workspace = workspace_by_name(new_name);
 	if (tmp_workspace) {
 		free(new_name);
