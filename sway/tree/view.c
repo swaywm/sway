@@ -758,7 +758,7 @@ static void handle_foreign_fullscreen_request(
 
 	// Match fullscreen command behavior for scratchpad hidden views
 	struct sway_container *container = view->container;
-	if (!container->pending.workspace) {
+	if (container_is_scratchpad_hidden_or_child(container)) {
 		while (container->pending.parent) {
 			container = container->pending.parent;
 		}

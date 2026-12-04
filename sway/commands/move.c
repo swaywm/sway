@@ -264,7 +264,7 @@ static void container_move_to_container(struct sway_container *container,
 		ipc_event_window(container, "move");
 	}
 
-	if (destination->pending.workspace) {
+	if (!container_is_scratchpad_hidden_or_child(destination)) {
 		workspace_focus_fullscreen(destination->pending.workspace);
 		workspace_detect_urgent(destination->pending.workspace);
 	}
@@ -960,7 +960,7 @@ static struct cmd_results *cmd_move_to_scratchpad(void) {
 
 	if (!con->scratchpad) {
 		root_scratchpad_add_container(con, NULL);
-	} else if (con->pending.workspace) {
+	} else if (!container_is_scratchpad_hidden(con)) {
 		root_scratchpad_hide(con);
 	}
 	return cmd_results_new(CMD_SUCCESS, NULL);
