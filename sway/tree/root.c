@@ -214,7 +214,7 @@ void root_scratchpad_hide(struct sway_container *con) {
 	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
 	struct sway_workspace *ws = con->pending.workspace;
 
-	if (!con->pending.workspace) {
+	if (container_is_scratchpad_hidden(con)) {
 		return;
 	}
 
