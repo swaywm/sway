@@ -534,7 +534,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	}
 
 	if (destination->type == N_CONTAINER &&
-			container_is_scratchpad_hidden(destination->sway_container)) {
+			container_is_scratchpad_hidden_or_child(
+				destination->sway_container)) {
 		return cmd_move_to_scratchpad();
 	}
 
