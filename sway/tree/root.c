@@ -96,6 +96,12 @@ static void set_container_transform(struct sway_workspace *ws,
 	con->transform = box;
 }
 
+static void disable_fullscreen(struct sway_container *con, void *data) {
+	if (con->pending.fullscreen_mode != FULLSCREEN_NONE) {
+		container_fullscreen_disable(con);
+	}
+}
+
 void root_scratchpad_add_container(struct sway_container *con, struct sway_workspace *ws) {
 	if (!sway_assert(!con->scratchpad, "Container is already in scratchpad")) {
 		return;
@@ -107,9 +113,8 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 	set_container_transform(workspace, con);
 
 	// Clear the fullscreen mode when sending to the scratchpad
-	if (con->pending.fullscreen_mode != FULLSCREEN_NONE) {
-		container_fullscreen_disable(con);
-	}
+	disable_fullscreen(con, NULL);
+	container_for_each_child(con, disable_fullscreen, NULL);
 
 	// When a tiled window is sent to scratchpad, center and resize it.
 	if (!container_is_floating(con)) {
@@ -201,12 +206,6 @@ void root_scratchpad_show(struct sway_container *con) {
 	}
 
 	container_raise_floating(con);
-}
-
-static void disable_fullscreen(struct sway_container *con, void *data) {
-	if (con->pending.fullscreen_mode != FULLSCREEN_NONE) {
-		container_fullscreen_disable(con);
-	}
 }
 
 void root_scratchpad_hide(struct sway_container *con) {
