@@ -864,6 +864,14 @@ static void handle_pointer_constraint_set_region(struct wl_listener *listener,
 	cursor->active_confine_requires_warp = true;
 }
 
+static void sway_pointer_constraint_destroy(
+		struct sway_pointer_constraint *sway_constraint) {
+	wl_list_remove(&sway_constraint->set_region.link);
+	wl_list_remove(&sway_constraint->destroy.link);
+	wl_list_remove(&sway_constraint->link);
+	free(sway_constraint);
+}
+
 static void handle_request_pointer_set_cursor(struct wl_listener *listener,
 		void *data) {
 	struct sway_cursor *cursor =
@@ -1049,6 +1057,15 @@ void sway_cursor_destroy(struct sway_cursor *cursor) {
 	wl_list_remove(&cursor->tool_button.link);
 	wl_list_remove(&cursor->request_set_cursor.link);
 
+	// wlroots destroys the seat's pointer constraints after the seat's
+	// destroy listeners have run, so stop listening to them here
+	wl_list_remove(&cursor->constraint_commit.link);
+	struct sway_pointer_constraint *constraint, *next_constraint;
+	wl_list_for_each_safe(constraint, next_constraint,
+			&cursor->constraints, link) {
+		sway_pointer_constraint_destroy(constraint);
+	}
+
 	wlr_xcursor_manager_destroy(cursor->xcursor_manager);
 	wlr_cursor_destroy(cursor->cursor);
 	free(cursor);
@@ -1147,6 +1164,7 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
 			&cursor->request_set_cursor);
 	cursor->request_set_cursor.notify = handle_request_pointer_set_cursor;
 
+	wl_list_init(&cursor->constraints);
 	wl_list_init(&cursor->constraint_commit.link);
 	wl_list_init(&cursor->tablets);
 	wl_list_init(&cursor->tablet_pads);
@@ -1299,8 +1317,7 @@ void handle_constraint_destroy(struct wl_listener *listener, void *data) {
 	struct wlr_pointer_constraint_v1 *constraint = sway_constraint->constraint;
 	struct sway_cursor *cursor = sway_constraint->cursor;
 
-	wl_list_remove(&sway_constraint->set_region.link);
-	wl_list_remove(&sway_constraint->destroy.link);
+	sway_pointer_constraint_destroy(sway_constraint);
 
 	if (cursor->active_constraint == constraint) {
 		warp_to_constraint_cursor_hint(cursor);
@@ -1311,8 +1328,6 @@ void handle_constraint_destroy(struct wl_listener *listener, void *data) {
 		wl_list_init(&cursor->constraint_commit.link);
 		cursor->active_constraint = NULL;
 	}
-
-	free(sway_constraint);
 }
 
 void handle_pointer_constraint(struct wl_listener *listener, void *data) {
@@ -1323,6 +1338,7 @@ void handle_pointer_constraint(struct wl_listener *listener, void *data) {
 		calloc(1, sizeof(struct sway_pointer_constraint));
 	sway_constraint->cursor = seat->cursor;
 	sway_constraint->constraint = constraint;
+	wl_list_insert(&seat->cursor->constraints, &sway_constraint->link);
 
 	sway_constraint->set_region.notify = handle_pointer_constraint_set_region;
 	wl_signal_add(&constraint->events.set_region, &sway_constraint->set_region);

@@ -140,6 +140,8 @@ struct sway_pointer_constraint {
 
 	struct wl_listener set_region;
 	struct wl_listener destroy;
+
+	struct wl_list link; // sway_cursor::constraints
 };
 
 struct sway_keyboard_shortcuts_inhibitor {
