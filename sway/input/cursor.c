@@ -712,7 +712,7 @@ static void handle_tool_proximity(struct wl_listener *listener, void *data) {
 
 	struct sway_tablet_tool *sway_tool = tool->data;
 	if (!sway_tool) {
-		sway_log(SWAY_ERROR, "tablet tool not initialized");
+		// `sway_tablet_tool_configure` refused the tool and logged it.
 		return;
 	}
 
