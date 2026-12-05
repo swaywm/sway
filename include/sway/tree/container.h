@@ -341,6 +341,13 @@ bool container_is_scratchpad_hidden(struct sway_container *con);
 
 bool container_is_scratchpad_hidden_or_child(struct sway_container *con);
 
+/**
+ * Return true if the container is in the tree: it has a
+ * `pending.workspace`, or it is or is inside `root->fullscreen_global`, which
+ * is shown even when it is a hidden scratchpad container.
+ */
+bool container_is_in_tree(struct sway_container *con);
+
 bool container_is_sticky(struct sway_container *con);
 
 bool container_is_sticky_or_child(struct sway_container *con);
