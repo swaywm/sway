@@ -980,6 +980,16 @@ void container_set_floating(struct sway_container *container, bool enable) {
 		}
 		container_floating_set_default_size(container);
 		container_floating_resize_and_center(container);
+		if (container->pending.fullscreen_mode != FULLSCREEN_NONE) {
+			// While fullscreen, arranging replaces `pending` with the
+			// fullscreen geometry, and `container_fullscreen_disable`
+			// restores the floating geometry from `saved_*`.
+			container->saved_x = container->pending.x;
+			container->saved_y = container->pending.y;
+			container->saved_width = container->pending.width;
+			container->saved_height = container->pending.height;
+		}
+
 		if (old_parent) {
 			if (set_focus) {
 				seat_set_raw_focus(seat, &old_parent->node);
@@ -1287,9 +1297,9 @@ void container_fullscreen_disable(struct sway_container *con) {
 		root->fullscreen_global = NULL;
 	}
 
-	// If the container was mapped as fullscreen and set as floating by
-	// criteria, it needs to be reinitialized as floating to get the proper
-	// size and location
+	// A container made floating without a size, e.g. on an output with no
+	// size, needs to be reinitialized as floating to get the proper size
+	// and location.
 	if (container_is_floating(con) && (con->pending.width == 0 || con->pending.height == 0)) {
 		container_floating_resize_and_center(con);
 	}
