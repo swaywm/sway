@@ -863,8 +863,8 @@ static void floating_natural_resize(struct sway_container *con) {
 
 void container_floating_resize_and_center(struct sway_container *con) {
 	struct sway_workspace *ws = con->pending.workspace;
-	if (!ws) {
-		// On scratchpad, just resize
+	if (!ws || ws == root->scratch_ws) {
+		// Hidden in the scratchpad: just resize. It is placed when shown.
 		floating_natural_resize(con);
 		return;
 	}
@@ -1213,6 +1213,10 @@ static void container_fullscreen_workspace(struct sway_container *con) {
 
 	if (con->pending.workspace) {
 		con->pending.workspace->fullscreen = con;
+	}
+
+	// A hidden container takes the focus when it is shown.
+	if (con->pending.workspace && con->pending.workspace != root->scratch_ws) {
 		struct sway_seat *seat;
 		struct sway_workspace *focus_ws;
 		wl_list_for_each(seat, &server.input->seats, link) {
@@ -1275,7 +1279,10 @@ void container_fullscreen_disable(struct sway_container *con) {
 	if (con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
 		if (con->pending.workspace) {
 			con->pending.workspace->fullscreen = NULL;
-			if (container_is_floating(con)) {
+			// A hidden container keeps its position for the output it is
+			// shown on.
+			if (container_is_floating(con) &&
+					con->pending.workspace != root->scratch_ws) {
 				struct sway_output *output =
 					container_floating_find_output(con);
 				if (con->pending.workspace->output != output) {
@@ -1700,12 +1707,11 @@ void container_raise_floating(struct sway_container *con) {
 }
 
 bool container_is_scratchpad_hidden(struct sway_container *con) {
-	return con->scratchpad && !con->pending.workspace;
+	return con->pending.workspace == root->scratch_ws && !con->pending.parent;
 }
 
 bool container_is_scratchpad_hidden_or_child(struct sway_container *con) {
-	con = container_toplevel_ancestor(con);
-	return con->scratchpad && !con->pending.workspace;
+	return con->pending.workspace == root->scratch_ws;
 }
 
 bool container_is_sticky(struct sway_container *con) {

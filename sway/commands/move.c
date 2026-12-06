@@ -94,7 +94,8 @@ static bool is_parallel(enum sway_container_layout layout,
  * Ensures all seats focus the fullscreen container if needed.
  */
 static void workspace_focus_fullscreen(struct sway_workspace *workspace) {
-	if (!workspace->fullscreen) {
+	// The global fullscreen container keeps the focus.
+	if (!workspace->fullscreen || root->fullscreen_global) {
 		return;
 	}
 	struct sway_seat *seat;
@@ -819,10 +820,13 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 	}
 
 	struct sway_workspace *ws = container->pending.workspace;
-	if (!ws) {
+	if (ws == root->scratch_ws) {
 		// Place a hidden container relative to the workspace it will be
 		// shown on.
 		ws = seat_get_focused_workspace(config->handler_context.seat);
+		if (!ws) {
+			return cmd_results_new(CMD_FAILURE, "No focused workspace");
+		}
 	}
 
 	bool absolute = false;

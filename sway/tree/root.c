@@ -163,9 +163,7 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 	container_detach(con);
 	con->scratchpad = true;
 	list_add(root->scratchpad, con);
-	if (ws) {
-		workspace_add_floating(ws, con);
-	}
+	workspace_add_floating(ws ? ws : root->scratch_ws, con);
 
 	if (!ws) {
 		struct sway_seat *seat = input_manager_current_seat();
@@ -203,7 +201,14 @@ void root_scratchpad_show(struct sway_container *con) {
 		sway_log(SWAY_DEBUG, "No focused workspace to show scratchpad on");
 		return;
 	}
+	if (container_is_scratchpad_hidden_or_child(con)) {
+		con = container_toplevel_ancestor(con);
+	}
+
 	struct sway_workspace *old_ws = con->pending.workspace;
+	// `cmd_move_container` detaches a hidden container or a child of a
+	// hidden split before showing it.
+	bool hidden = !old_ws || old_ws == root->scratch_ws;
 
 	// If the current con or any of its parents are in fullscreen mode, we
 	// first need to disable it before showing the scratchpad con.
@@ -215,15 +220,12 @@ void root_scratchpad_show(struct sway_container *con) {
 	}
 
 	// Show the container
-	if (old_ws) {
-		container_detach(con);
+	container_detach(con);
+	if (!hidden) {
 		// Make sure the last inactive container on the old workspace is above
 		// the workspace itself in the focus stack.
 		struct sway_node *node = seat_get_focus_inactive(seat, &old_ws->node);
 		seat_set_raw_focus(seat, node);
-	} else {
-		// Act on the ancestor of scratchpad hidden split containers
-		con = container_toplevel_ancestor(con);
 	}
 	workspace_add_floating(new_ws, con);
 
@@ -236,7 +238,7 @@ void root_scratchpad_show(struct sway_container *con) {
 
 	arrange_workspace(new_ws);
 	seat_set_focus(seat, seat_get_focus_inactive(seat, &con->node));
-	if (old_ws) {
+	if (!hidden) {
 		workspace_consider_destroy(old_ws);
 	}
 
@@ -248,7 +250,7 @@ void root_scratchpad_hide(struct sway_container *con) {
 	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
 	struct sway_workspace *ws = con->pending.workspace;
 
-	if (!con->pending.workspace) {
+	if (ws == root->scratch_ws) {
 		return;
 	}
 
@@ -260,6 +262,7 @@ void root_scratchpad_hide(struct sway_container *con) {
 	disable_fullscreen(con, NULL);
 	container_for_each_child(con, disable_fullscreen, NULL);
 	container_detach(con);
+	workspace_add_floating(root->scratch_ws, con);
 	arrange_workspace(ws);
 	if (restore_focus) {
 		seat_set_focus(seat, seat_get_focus_inactive(seat, &ws->node));
@@ -285,13 +288,7 @@ void root_for_each_container(void (*f)(struct sway_container *con, void *data),
 	}
 
 	// Scratchpad
-	for (int i = 0; i < root->scratchpad->length; ++i) {
-		struct sway_container *container = root->scratchpad->items[i];
-		if (container_is_scratchpad_hidden(container)) {
-			f(container, data);
-			container_for_each_child(container, f, data);
-		}
-	}
+	workspace_for_each_container(root->scratch_ws, f, data);
 
 	// Saved workspaces
 	for (int i = 0; i < root->fallback_output->workspaces->length; ++i) {
@@ -334,16 +331,8 @@ struct sway_container *root_find_container(
 	}
 
 	// Scratchpad
-	for (int i = 0; i < root->scratchpad->length; ++i) {
-		struct sway_container *container = root->scratchpad->items[i];
-		if (container_is_scratchpad_hidden(container)) {
-			if (test(container, data)) {
-				return container;
-			}
-			if ((result = container_find_child(container, test, data))) {
-				return result;
-			}
-		}
+	if ((result = workspace_find_container(root->scratch_ws, test, data))) {
+		return result;
 	}
 
 	// Saved workspaces
