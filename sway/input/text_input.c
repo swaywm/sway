@@ -368,9 +368,9 @@ static void relay_handle_text_input(struct wl_listener *listener,
 static void input_popup_set_focus(struct sway_input_popup *popup,
 		struct wlr_surface *surface) {
 	wl_list_remove(&popup->focused_surface_unmap.link);
+	wl_list_init(&popup->focused_surface_unmap.link);
 
 	if (!popup->scene_tree) {
-		wl_list_init(&popup->focused_surface_unmap.link);
 		return;
 	}
 
@@ -381,7 +381,6 @@ static void input_popup_set_focus(struct sway_input_popup *popup,
 	}
 
 	if (surface == NULL) {
-		wl_list_init(&popup->focused_surface_unmap.link);
 		wlr_scene_node_set_enabled(&popup->scene_tree->node, false);
 		return;
 	}
