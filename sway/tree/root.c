@@ -78,6 +78,43 @@ struct sway_root *root_create(struct wl_display *wl_display) {
 	return root;
 }
 
+void root_create_scratch(struct wlr_output *wlr_output) {
+	struct sway_output *output = output_create(wlr_output);
+	if (!output) {
+		sway_abort("Unable to create the __i3 output");
+	}
+
+	// `__i3` is never enabled or configured, so keep it off the output
+	// list.
+	wl_list_remove(&output->link);
+	wl_list_init(&output->link);
+	root->scratch_output = output;
+
+	struct sway_workspace *ws = calloc(1, sizeof(struct sway_workspace));
+	if (!ws) {
+		sway_abort("Unable to allocate the __i3_scratch workspace");
+	}
+
+	node_init(&ws->node, N_WORKSPACE, ws);
+	bool failed = false;
+	ws->layers.tiling = alloc_scene_tree(root->staging, &failed);
+	ws->layers.fullscreen = alloc_scene_tree(root->staging, &failed);
+	if (failed) {
+		sway_abort("Unable to allocate the __i3_scratch scene trees");
+	}
+
+	ws->name = strdup("__i3_scratch");
+	ws->prev_split_layout = L_NONE;
+	ws->layout = L_HORIZ;
+	ws->floating = create_list();
+	ws->tiling = create_list();
+	ws->output_priority = create_list();
+	ws->current.floating = create_list();
+	ws->current.tiling = create_list();
+	output_add_workspace(output, ws);
+	root->scratch_ws = ws;
+}
+
 void root_destroy(struct sway_root *root) {
 	list_free(root->scratchpad);
 	list_free(root->non_desktop_outputs);

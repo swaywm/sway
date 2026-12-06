@@ -52,7 +52,8 @@ struct sway_workspace {
 	bool urgent;
 
 	struct sway_workspace_state current;
-	struct wlr_ext_workspace_handle_v1 *ext_workspace; // Always set.
+	// Not set on the internal `__i3_scratch` workspace.
+	struct wlr_ext_workspace_handle_v1 *ext_workspace;
 };
 
 struct workspace_config *workspace_find_config(const char *ws_name);

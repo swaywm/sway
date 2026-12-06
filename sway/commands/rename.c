@@ -62,6 +62,10 @@ struct cmd_results *cmd_rename(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID,
 				"There is no workspace with that name");
 	}
+	if (workspace == root->scratch_ws) {
+		return cmd_results_new(CMD_FAILURE,
+				"Can't rename the sway-internal workspace");
+	}
 
 	++argn; // move past "to"
 

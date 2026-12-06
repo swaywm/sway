@@ -55,7 +55,7 @@ struct cmd_results *cmd_output(int argc, char **argv) {
 		}
 		struct sway_output *sway_output = config->handler_context.node ?
 			node_get_output(config->handler_context.node) : NULL;
-		if (!sway_output) {
+		if (!sway_output || sway_output == root->scratch_output) {
 			return cmd_results_new(CMD_FAILURE, "Unknown output");
 		}
 		if (sway_output == root->fallback_output) {

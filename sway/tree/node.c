@@ -120,6 +120,12 @@ struct sway_node *node_get_parent(struct sway_node *node) {
 		}
 		return NULL;
 	case N_OUTPUT:
+		// `__i3` is not under the root, so focus and ancestor walks from
+		// the root never reach hidden containers.
+		if (node->sway_output == root->scratch_output) {
+			return NULL;
+		}
+
 		return &root->node;
 	case N_ROOT:
 		return NULL;

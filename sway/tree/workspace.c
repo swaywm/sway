@@ -746,7 +746,7 @@ bool workspace_switch(struct sway_workspace *workspace) {
 }
 
 bool workspace_is_visible(struct sway_workspace *ws) {
-	if (ws->node.destroying) {
+	if (ws->node.destroying || ws == root->scratch_ws) {
 		return false;
 	}
 	return output_get_active_workspace(ws->output) == ws;
@@ -826,6 +826,11 @@ static bool find_urgent_iterator(struct sway_container *con, void *data) {
 }
 
 void workspace_detect_urgent(struct sway_workspace *workspace) {
+	if (workspace == root->scratch_ws) {
+		// `__i3_scratch` is internal, so its urgency is never reported.
+		return;
+	}
+
 	bool new_urgent = (bool)workspace_find_container(workspace,
 			find_urgent_iterator, NULL);
 
