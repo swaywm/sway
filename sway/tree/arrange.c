@@ -250,6 +250,23 @@ void arrange_container(struct sway_container *container) {
 	if (config->reloading) {
 		return;
 	}
+
+	// A fullscreen container covers its output whatever its parent's layout.
+	struct sway_container_state *state = &container->pending;
+	if (state->fullscreen_mode == FULLSCREEN_GLOBAL) {
+		state->x = root->x;
+		state->y = root->y;
+		state->width = root->width;
+		state->height = root->height;
+	} else if (state->fullscreen_mode == FULLSCREEN_WORKSPACE &&
+			state->workspace && state->workspace->output) {
+		struct sway_output *output = state->workspace->output;
+		state->x = output->lx;
+		state->y = output->ly;
+		state->width = output->width;
+		state->height = output->height;
+	}
+
 	if (container->view) {
 		view_autoconfigure(container->view);
 		node_set_dirty(&container->node);
@@ -308,12 +325,7 @@ void arrange_workspace(struct sway_workspace *workspace) {
 	sway_log(SWAY_DEBUG, "Arranging workspace '%s' at %f, %f", workspace->name,
 			workspace->x, workspace->y);
 	if (workspace->fullscreen) {
-		struct sway_container *fs = workspace->fullscreen;
-		fs->pending.x = output->lx;
-		fs->pending.y = output->ly;
-		fs->pending.width = output->width;
-		fs->pending.height = output->height;
-		arrange_container(fs);
+		arrange_container(workspace->fullscreen);
 	} else {
 		struct wlr_box box;
 		workspace_get_box(workspace, &box);
@@ -347,12 +359,7 @@ void arrange_root(void) {
 	root->height = layout_box.height;
 
 	if (root->fullscreen_global) {
-		struct sway_container *fs = root->fullscreen_global;
-		fs->pending.x = root->x;
-		fs->pending.y = root->y;
-		fs->pending.width = root->width;
-		fs->pending.height = root->height;
-		arrange_container(fs);
+		arrange_container(root->fullscreen_global);
 	} else {
 		for (int i = 0; i < root->outputs->length; ++i) {
 			struct sway_output *output = root->outputs->items[i];
