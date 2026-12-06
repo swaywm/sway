@@ -30,6 +30,7 @@ struct sway_transaction_instruction {
 	struct sway_transaction *transaction;
 	struct sway_node *node;
 	union {
+		struct sway_root_state root_state;
 		struct sway_output_state output_state;
 		struct sway_workspace_state workspace_state;
 		struct sway_container_state container_state;
@@ -212,6 +213,8 @@ static void transaction_add_node(struct sway_transaction *transaction,
 
 	switch (node->type) {
 	case N_ROOT:
+		instruction->root_state.fullscreen_global =
+			node->sway_root->fullscreen_global;
 		break;
 	case N_OUTPUT:
 		copy_output_state(node->sway_output, instruction);
@@ -541,8 +544,9 @@ static void arrange_workspace_floating(struct sway_workspace *ws) {
 			continue;
 		}
 
-		if (root->fullscreen_global) {
-			if (container_is_transient_for(floater, root->fullscreen_global)) {
+		struct sway_container *fs_global = root->current.fullscreen_global;
+		if (fs_global) {
+			if (container_is_transient_for(floater, fs_global)) {
 				layer = root->layers.fullscreen_global;
 			}
 		} else {
@@ -550,8 +554,9 @@ static void arrange_workspace_floating(struct sway_workspace *ws) {
 				struct sway_output *output = root->outputs->items[i];
 				struct sway_workspace *active = output->current.active_workspace;
 
-				if (active && active->fullscreen &&
-						container_is_transient_for(floater, active->fullscreen)) {
+				if (active && active->current.fullscreen &&
+						container_is_transient_for(floater,
+							active->current.fullscreen)) {
 					layer = root->layers.fullscreen;
 				}
 			}
@@ -662,7 +667,7 @@ void arrange_popups(struct wlr_scene_tree *popups) {
 }
 
 static void arrange_root(struct sway_root *root) {
-	struct sway_container *fs = root->fullscreen_global;
+	struct sway_container *fs = root->current.fullscreen_global;
 
 	wlr_scene_node_set_enabled(&root->layers.shell_background->node, !fs);
 	wlr_scene_node_set_enabled(&root->layers.shell_bottom->node, !fs);
@@ -752,6 +757,7 @@ static void transaction_apply(struct sway_transaction *transaction) {
 
 		switch (node->type) {
 		case N_ROOT:
+			node->sway_root->current = instruction->root_state;
 			break;
 		case N_OUTPUT:
 			apply_output_state(node->sway_output, &instruction->output_state);
@@ -975,6 +981,10 @@ static void _transaction_commit_dirty(bool server_request) {
 		node->dirty = false;
 	}
 	server.dirty_nodes->length = 0;
+	// Commit the root's state with every transaction, so that it is always
+	// applied along with the other nodes.
+	transaction_add_node(server.pending_transaction, &root->node,
+		server_request);
 
 	transaction_commit_pending();
 }
