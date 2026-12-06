@@ -25,9 +25,7 @@ struct cmd_results *cmd_fullscreen(int argc, char **argv) {
 		return cmd_results_new(CMD_SUCCESS, NULL);
 	} else if (!container->pending.workspace) {
 		// If in the scratchpad, operate on the highest container
-		while (container->pending.parent) {
-			container = container->pending.parent;
-		}
+		container = container_toplevel_ancestor(container);
 	}
 
 	bool is_fullscreen = container->pending.fullscreen_mode != FULLSCREEN_NONE;
