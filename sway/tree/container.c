@@ -1365,6 +1365,11 @@ bool container_is_fullscreen_or_child(struct sway_container *container) {
 	return false;
 }
 
+bool container_is_fullscreen_global_or_child(struct sway_container *container) {
+	struct sway_container *fs = root->fullscreen_global;
+	return fs && (container == fs || container_has_ancestor(container, fs));
+}
+
 enum sway_container_layout container_parent_layout(struct sway_container *con) {
 	if (con->pending.parent) {
 		return con->pending.parent->pending.layout;
