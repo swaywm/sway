@@ -221,6 +221,12 @@ void container_set_geometry_from_content(struct sway_container *con);
 bool container_is_floating(struct sway_container *container);
 
 /**
+ * Determine if the given container is floating and not fullscreen, so that
+ * it is shown at its floating geometry.
+ */
+bool container_is_floating_windowed(struct sway_container *container);
+
+/**
  * Get a container's box in layout coordinates.
  */
 void container_get_box(struct sway_container *container, struct wlr_box *box);

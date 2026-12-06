@@ -428,10 +428,10 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 	if (new_size) {
 		// The client changed its surface size in this commit. For floating
-		// containers, we resize the container to match. For tiling containers,
-		// we only recenter the surface.
+		// containers that aren't fullscreen, we resize the container to match.
+		// Otherwise, we only recenter the surface.
 		memcpy(&view->geometry, &new_geo, sizeof(struct wlr_box));
-		if (container_is_floating(view->container)) {
+		if (container_is_floating_windowed(view->container)) {
 			view_update_size(view);
 			transaction_commit_dirty_client();
 		}
@@ -587,7 +587,8 @@ static void handle_request_configure(struct wl_listener *listener, void *data) {
 			ev->width, ev->height);
 		return;
 	}
-	if (container_is_floating(view->container)) {
+	// Like i3, ignore the request of a fullscreen window.
+	if (container_is_floating_windowed(view->container)) {
 		// Respect minimum and maximum sizes
 		view->natural_width = ev->width;
 		view->natural_height = ev->height;
@@ -643,8 +644,7 @@ static void handle_request_move(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
-	if (!container_is_floating(view->container) ||
-			view->container->pending.fullscreen_mode) {
+	if (!container_is_floating_windowed(view->container)) {
 		return;
 	}
 	struct sway_seat *seat = input_manager_current_seat();
@@ -659,7 +659,7 @@ static void handle_request_resize(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
-	if (!container_is_floating(view->container)) {
+	if (!container_is_floating_windowed(view->container)) {
 		return;
 	}
 	struct wlr_xwayland_resize_event *e = data;

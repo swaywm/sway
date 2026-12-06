@@ -1063,6 +1063,11 @@ bool container_is_floating(struct sway_container *container) {
 	return false;
 }
 
+bool container_is_floating_windowed(struct sway_container *container) {
+	return container_is_floating(container) &&
+		container->pending.fullscreen_mode == FULLSCREEN_NONE;
+}
+
 void container_get_box(struct sway_container *container, struct wlr_box *box) {
 	box->x = container->pending.x;
 	box->y = container->pending.y;
