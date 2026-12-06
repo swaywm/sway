@@ -201,9 +201,7 @@ void root_scratchpad_show(struct sway_container *con) {
 		return;
 	}
 
-	// `cmd_move_container` detaches a hidden container before showing it.
-	bool hidden = !con->pending.workspace ||
-		container_is_scratchpad_hidden_or_child(con);
+	bool hidden = container_is_scratchpad_hidden_or_child(con);
 	if (hidden) {
 		con = container_toplevel_ancestor(con);
 	}
