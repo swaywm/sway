@@ -42,11 +42,19 @@ static void popup_handle_destroy(struct wl_listener *listener, void *data) {
 	free(popup);
 }
 
+// The workspace to place the view's popups on. None while `view->surface` is
+// NULL (not mapped yet) or `pending.workspace` is (in the scratchpad).
+static struct sway_workspace *popup_workspace(struct sway_view *view) {
+	return view->surface ? view->container->pending.workspace : NULL;
+}
+
 static void popup_unconstrain(struct sway_view *view,
 		struct wlr_xdg_popup *wlr_popup) {
-	struct sway_workspace *workspace = view->container->pending.workspace;
+	struct sway_workspace *workspace = popup_workspace(view);
 	if (!workspace) {
-		// is null if in the scratchpad
+		// Nothing to constrain against: configure the popup as its positioner
+		// asks. It stays hidden until the view is shown.
+		wlr_xdg_surface_schedule_configure(wlr_popup->base);
 		return;
 	}
 
@@ -68,6 +76,19 @@ static void popup_handle_surface_commit(struct wl_listener *listener, void *data
 	struct sway_xdg_popup *popup = wl_container_of(listener, popup, surface_commit);
 	if (popup->wlr_xdg_popup->base->initial_commit) {
 		popup_unconstrain(popup->view, popup->wlr_xdg_popup);
+	}
+
+	// A client may hold back the view's buffers until the popup's frame
+	// callback is done, which never happens while the popup is hidden.
+	// Complete them once after each configure.
+	struct wlr_xdg_surface *base = popup->wlr_xdg_popup->base;
+	int lx, ly;
+	if (base->current.configure_serial != popup->frame_done_serial &&
+			!wlr_scene_node_coords(&popup->scene_tree->node, &lx, &ly)) {
+		popup->frame_done_serial = base->current.configure_serial;
+		struct timespec now;
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		wlr_surface_send_frame_done(base->surface, &now);
 	}
 }
 
@@ -379,6 +400,9 @@ static void handle_new_popup(struct wl_listener *listener, void *data) {
 	int lx, ly;
 	wlr_scene_node_coords(&popup->view->content_tree->node, &lx, &ly);
 	wlr_scene_node_set_position(&popup->scene_tree->node, lx, ly);
+	// Hidden until the view is shown, see `arrange_popups`.
+	wlr_scene_node_set_enabled(&popup->scene_tree->node,
+		popup_workspace(popup->view) != NULL);
 }
 
 static void handle_request_maximize(struct wl_listener *listener, void *data) {
@@ -462,7 +486,6 @@ static void handle_unmap(struct wl_listener *listener, void *data) {
 
 	view_unmap(view);
 
-	wl_list_remove(&xdg_shell_view->new_popup.link);
 	wl_list_remove(&xdg_shell_view->request_maximize.link);
 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
 	wl_list_remove(&xdg_shell_view->request_move.link);
@@ -500,10 +523,6 @@ static void handle_map(struct wl_listener *listener, void *data) {
 
 	transaction_commit_dirty();
 
-	xdg_shell_view->new_popup.notify = handle_new_popup;
-	wl_signal_add(&toplevel->base->events.new_popup,
-		&xdg_shell_view->new_popup);
-
 	xdg_shell_view->request_maximize.notify = handle_request_maximize;
 	wl_signal_add(&toplevel->events.request_maximize,
 			&xdg_shell_view->request_maximize);
@@ -540,6 +559,7 @@ static void handle_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&xdg_shell_view->map.link);
 	wl_list_remove(&xdg_shell_view->unmap.link);
 	wl_list_remove(&xdg_shell_view->commit.link);
+	wl_list_remove(&xdg_shell_view->new_popup.link);
 	view->wlr_xdg_toplevel->base->data = NULL;
 	view->wlr_xdg_toplevel = NULL;
 	if (view->xdg_decoration) {
@@ -584,6 +604,10 @@ void handle_xdg_shell_toplevel(struct wl_listener *listener, void *data) {
 
 	xdg_shell_view->destroy.notify = handle_destroy;
 	wl_signal_add(&xdg_toplevel->events.destroy, &xdg_shell_view->destroy);
+
+	xdg_shell_view->new_popup.notify = handle_new_popup;
+	wl_signal_add(&xdg_toplevel->base->events.new_popup,
+		&xdg_shell_view->new_popup);
 
 	wlr_scene_xdg_surface_create(xdg_shell_view->view.content_tree, xdg_toplevel->base);
 	xdg_shell_view->image_capture_tree =
