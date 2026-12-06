@@ -23,7 +23,8 @@ void xdg_activation_v1_handle_request_activate(struct wl_listener *listener,
 		return;
 	}
 
-	if (!xdg_surface->surface->mapped) {
+	// The surface can be a popup, which can be mapped before its view is.
+	if (!view->surface) {
 		// This is a startup notification. If we are tracking it, the data
 		// field is a launcher_ctx.
 		if (ctx->activated) {
