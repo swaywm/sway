@@ -696,10 +696,6 @@ static struct cmd_results *cmd_move_in_direction(
 				"Cannot move workspaces in a direction");
 	}
 	if (container_is_floating(container)) {
-		if (container->pending.fullscreen_mode) {
-			return cmd_results_new(CMD_FAILURE,
-					"Cannot move fullscreen floating container");
-		}
 		double lx = container->floating_box.x;
 		double ly = container->floating_box.y;
 		switch (direction) {
