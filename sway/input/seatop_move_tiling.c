@@ -375,7 +375,9 @@ static void finalize_move(struct sway_seat *seat) {
 	} else if (e->split_target) {
 		struct sway_container *target = target_node->sway_container;
 		enum sway_container_layout layout = container_parent_layout(target);
-		if (layout != L_TABBED && layout != L_STACKED) {
+		// A floating container has no layout to join, so split it.
+		if (container_is_floating(target) ||
+				(layout != L_TABBED && layout != L_STACKED)) {
 			container_split(target, L_TABBED);
 		}
 		container_add_sibling(target, con, e->insert_after_target);
@@ -387,7 +389,9 @@ static void finalize_move(struct sway_seat *seat) {
 			container_swap(target_node->sway_container, con);
 		} else {
 			enum sway_container_layout layout = container_parent_layout(target);
-			if (edge && !is_parallel(layout, edge)) {
+			// A floating container has no layout to join, so split it.
+			if (edge && (container_is_floating(target) ||
+					!is_parallel(layout, edge))) {
 				enum sway_container_layout new_layout = edge == WLR_EDGE_TOP ||
 					edge == WLR_EDGE_BOTTOM ? L_VERT : L_HORIZ;
 				container_split(target, new_layout);
