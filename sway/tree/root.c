@@ -206,9 +206,7 @@ void root_scratchpad_show(struct sway_container *con) {
 	}
 
 	struct sway_workspace *old_ws = con->pending.workspace;
-	// `cmd_move_container` detaches a hidden container or a child of a
-	// hidden split before showing it.
-	bool hidden = !old_ws || old_ws == root->scratch_ws;
+	bool hidden = old_ws == root->scratch_ws;
 
 	// If the current con or any of its parents are in fullscreen mode, we
 	// first need to disable it before showing the scratchpad con.
