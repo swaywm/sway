@@ -244,7 +244,10 @@ static void container_move_to_container(struct sway_container *container,
 			|| container_has_ancestor(destination, container)) {
 		return;
 	}
-	if (container_is_floating(container)) {
+	// A floating destination has no layout to join, so only take its
+	// workspace.
+	if (container_is_floating(container) ||
+			container_is_floating(destination)) {
 		container_move_to_workspace(container, destination->pending.workspace);
 		return;
 	}
