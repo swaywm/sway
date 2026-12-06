@@ -1081,7 +1081,11 @@ static void send_unfocus(struct sway_container *con, void *data) {
 static void seat_send_unfocus(struct sway_node *node, struct sway_seat *seat) {
 	sway_cursor_constrain(seat->cursor, NULL);
 	wlr_seat_keyboard_notify_clear_focus(seat->wlr_seat);
-	sway_input_method_relay_set_focus(&seat->im_relay, NULL);
+	// While the session is locked, the input method stays on the lock surface.
+	if (!server.session_lock.lock) {
+		sway_input_method_relay_set_focus(&seat->im_relay, NULL);
+	}
+
 	if (node->type == N_WORKSPACE) {
 		workspace_for_each_container(node->sway_workspace, send_unfocus, seat);
 	} else {
