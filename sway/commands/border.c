@@ -91,7 +91,7 @@ struct cmd_results *cmd_border(int argc, char **argv) {
 		container->pending.border_thickness = atoi(argv[1]);
 	}
 
-	if (container_is_floating(container)) {
+	if (container_is_floating_windowed(container)) {
 		container_set_geometry_from_content(container);
 	}
 

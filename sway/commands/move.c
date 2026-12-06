@@ -207,7 +207,7 @@ static void container_move_to_workspace(struct sway_container *container,
 		workspace_add_floating(workspace, container);
 		container_handle_fullscreen_reparent(container);
 		// If changing output, adjust the coordinates of the window.
-		if (old_output != workspace->output && !container->pending.fullscreen_mode) {
+		if (old_output != workspace->output) {
 			struct wlr_box workspace_box, old_workspace_box;
 			workspace_get_box(workspace, &workspace_box);
 			workspace_get_box(old_workspace, &old_workspace_box);
@@ -673,8 +673,8 @@ static bool intersects_output_layout(struct sway_container *container,
 	struct wlr_box box = {
 		.x = lx,
 		.y = ly,
-		.width = container->pending.width,
-		.height = container->pending.height,
+		.width = container->floating_box.width,
+		.height = container->floating_box.height,
 	};
 	return wlr_output_layout_intersects(root->output_layout, NULL, &box);
 }
@@ -700,8 +700,8 @@ static struct cmd_results *cmd_move_in_direction(
 			return cmd_results_new(CMD_FAILURE,
 					"Cannot move fullscreen floating container");
 		}
-		double lx = container->pending.x;
-		double ly = container->pending.y;
+		double lx = container->floating_box.x;
+		double ly = container->floating_box.y;
 		switch (direction) {
 		case WLR_DIRECTION_LEFT:
 			lx -= move_amt;
@@ -765,8 +765,9 @@ static struct cmd_results *cmd_move_to_position_pointer(
 	}
 	struct wlr_cursor *cursor = seat->cursor->cursor;
 	/* Determine where to put the window. */
-	double lx = cursor->x - container->pending.width / 2;
-	double ly = cursor->y - container->pending.height / 2;
+	struct wlr_fbox *floating_box = &container->floating_box;
+	double lx = cursor->x - floating_box->width / 2;
+	double ly = cursor->y - floating_box->height / 2;
 
 	/* Correct target coordinates to be in bounds (on screen). */
 	struct wlr_output *output = wlr_output_layout_output_at(
@@ -776,11 +777,11 @@ static struct cmd_results *cmd_move_to_position_pointer(
 		wlr_output_layout_get_box(root->output_layout, output, &box);
 		lx = fmax(lx, box.x);
 		ly = fmax(ly, box.y);
-		if (lx + container->pending.width > box.x + box.width) {
-			lx = box.x + box.width - container->pending.width;
+		if (lx + floating_box->width > box.x + box.width) {
+			lx = box.x + box.width - floating_box->width;
 		}
-		if (ly + container->pending.height > box.y + box.height) {
-			ly = box.y + box.height - container->pending.height;
+		if (ly + floating_box->height > box.y + box.height) {
+			ly = box.y + box.height - floating_box->height;
 		}
 	}
 
@@ -828,18 +829,19 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 		}
 		return cmd_move_to_position_pointer(container);
 	} else if (strcmp(argv[0], "center") == 0) {
+		struct wlr_fbox *box = &container->floating_box;
 		double lx, ly;
 		if (absolute) {
-			lx = root->x + (root->width - container->pending.width) / 2;
-			ly = root->y + (root->height - container->pending.height) / 2;
+			lx = root->x + (root->width - box->width) / 2;
+			ly = root->y + (root->height - box->height) / 2;
 		} else {
 			struct sway_workspace *ws = container->pending.workspace;
 			if (!ws) {
 				struct sway_seat *seat = config->handler_context.seat;
 				ws = seat_get_focused_workspace(seat);
 			}
-			lx = ws->x + (ws->width - container->pending.width) / 2;
-			ly = ws->y + (ws->height - container->pending.height) / 2;
+			lx = ws->x + (ws->width - box->width) / 2;
+			ly = ws->y + (ws->height - box->height) / 2;
 		}
 		container_floating_move_to(container, lx, ly);
 		return cmd_results_new(CMD_SUCCESS, NULL);

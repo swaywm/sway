@@ -251,7 +251,7 @@ void arrange_container(struct sway_container *container) {
 		return;
 	}
 
-	// A fullscreen container covers its output whatever its parent's layout.
+	// Fullscreen and floating containers aren't laid out by their parent.
 	struct sway_container_state *state = &container->pending;
 	if (state->fullscreen_mode == FULLSCREEN_GLOBAL) {
 		state->x = root->x;
@@ -265,6 +265,11 @@ void arrange_container(struct sway_container *container) {
 		state->y = output->ly;
 		state->width = output->width;
 		state->height = output->height;
+	} else if (container_is_floating_windowed(container)) {
+		state->x = container->floating_box.x;
+		state->y = container->floating_box.y;
+		state->width = container->floating_box.width;
+		state->height = container->floating_box.height;
 	}
 
 	if (container->view) {
