@@ -353,7 +353,10 @@ void view_autoconfigure(struct sway_view *view) {
 			con->pending.fullscreen_mode != FULLSCREEN_GLOBAL) {
 		return;
 	}
-	struct sway_output *output = ws ? ws->output : NULL;
+
+	// Workspace fullscreen applies once a hidden container is shown.
+	struct sway_output *output =
+		ws && !container_is_scratchpad_hidden_or_child(con) ? ws->output : NULL;
 
 	if (output && con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
 		con->pending.content_x = output->lx;
@@ -1143,22 +1146,15 @@ bool view_is_visible(struct sway_view *view) {
 		return false;
 	}
 	struct sway_workspace *workspace = view->container->pending.workspace;
-	if (!workspace && view->container->pending.fullscreen_mode != FULLSCREEN_GLOBAL) {
-		bool fs_global_descendant = false;
-		struct sway_container *parent = view->container->pending.parent;
-		while (parent) {
-			if (parent->pending.fullscreen_mode == FULLSCREEN_GLOBAL) {
-				fs_global_descendant = true;
-			}
-			parent = parent->pending.parent;
-		}
-		if (!fs_global_descendant) {
-			return false;
-		}
+	if (!workspace) {
+		return false;
 	}
 
-	if (!container_is_sticky_or_child(view->container) && workspace &&
-			!workspace_is_visible(workspace)) {
+	// A global fullscreen container is visible whatever its workspace.
+	if (!container_is_fullscreen_global_or_child(view->container) &&
+			(container_is_scratchpad_hidden_or_child(view->container) ||
+			(!container_is_sticky_or_child(view->container) &&
+			!workspace_is_visible(workspace)))) {
 		return false;
 	}
 	// Check view isn't in a tabbed or stacked container on an inactive tab

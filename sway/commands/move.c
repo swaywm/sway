@@ -820,9 +820,12 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 	}
 
 	struct sway_workspace *ws = container->pending.workspace;
-	if (!ws) {
+	if (container_is_scratchpad_hidden_or_child(container)) {
 		// A hidden container is placed on the workspace it is shown on.
 		ws = seat_get_focused_workspace(config->handler_context.seat);
+		if (!ws) {
+			return cmd_results_new(CMD_FAILURE, "No focused workspace");
+		}
 	}
 
 	bool absolute = false;

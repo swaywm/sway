@@ -232,12 +232,19 @@ struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
 	return NULL;
 }
 
+// The focus never falls back from one hidden container to another, so the
+// walk stops below `__i3_scratch`, where it used to stop at a `NULL` parent.
+static struct sway_node *node_get_focus_parent(struct sway_node *node) {
+	struct sway_node *parent = node_get_parent(node);
+	return parent == &root->scratch_ws->node ? NULL : parent;
+}
+
 static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 	struct sway_seat_node *seat_node =
 		wl_container_of(listener, seat_node, destroy);
 	struct sway_seat *seat = seat_node->seat;
 	struct sway_node *node = seat_node->node;
-	struct sway_node *parent = node_get_parent(node);
+	struct sway_node *parent = node_get_focus_parent(node);
 	struct sway_node *focus = seat_get_focus(seat);
 
 	if (node->type == N_WORKSPACE) {
@@ -283,7 +290,7 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 			break;
 		}
 
-		parent = node_get_parent(parent);
+		parent = node_get_focus_parent(parent);
 	}
 
 	if (!next_focus) {
@@ -318,8 +325,10 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 		// Setting focus_inactive
 		focus = seat_get_focus_inactive(seat, &root->node);
 		seat_set_raw_focus(seat, next_focus);
-		if (focus->type == N_CONTAINER && focus->sway_container->pending.workspace) {
-			seat_set_raw_focus(seat, &focus->sway_container->pending.workspace->node);
+		struct sway_workspace *focus_ws = focus->type == N_CONTAINER ?
+			focus->sway_container->pending.workspace : NULL;
+		if (focus_ws && !container_is_scratchpad_hidden_or_child(focus->sway_container)) {
+			seat_set_raw_focus(seat, &focus_ws->node);
 		}
 		seat_set_raw_focus(seat, focus);
 	}
@@ -1146,11 +1155,11 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 	struct sway_container *container = node->type == N_CONTAINER ?
 		node->sway_container : NULL;
 
-	bool hidden = container &&
-		container_is_scratchpad_hidden_or_child(container);
+	bool hidden = workspace_is_internal(new_workspace);
 	if (hidden) {
 		// A hidden container only takes the focus in global fullscreen.
-		if (!container_is_fullscreen_global_or_child(container)) {
+		if (!container ||
+				!container_is_fullscreen_global_or_child(container)) {
 			return;
 		}
 
@@ -1489,7 +1498,8 @@ struct sway_workspace *seat_get_last_known_workspace(struct sway_seat *seat) {
 	wl_list_for_each(current, &seat->focus_stack, link) {
 		struct sway_node *node = current->node;
 		if (node->type == N_CONTAINER &&
-				node->sway_container->pending.workspace) {
+				node->sway_container->pending.workspace &&
+				!container_is_scratchpad_hidden_or_child(node->sway_container)) {
 			return node->sway_container->pending.workspace;
 		} else if (node->type == N_WORKSPACE) {
 			return node->sway_workspace;

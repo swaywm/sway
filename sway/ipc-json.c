@@ -790,7 +790,7 @@ static void focus_inactive_children_iterator(struct sway_node *node,
 	json_object *focus = data->object;
 	if (data->node == &root->node) {
 		struct sway_output *output = node_get_output(node);
-		if (output == NULL) {
+		if (!output || output_is_internal(output)) {
 			return;
 		}
 		size_t id = output->node.id;
