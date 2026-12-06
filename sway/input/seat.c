@@ -18,6 +18,7 @@
 #include "log.h"
 #include "sway/config.h"
 #include "sway/scene_descriptor.h"
+#include "sway/desktop/transaction.h"
 #include "sway/input/cursor.h"
 #include "sway/input/input-manager.h"
 #include "sway/input/keyboard.h"
@@ -1093,6 +1094,7 @@ static int handle_urgent_timeout(void *data) {
 	struct sway_view *view = data;
 	view_set_urgent(view, false);
 	container_update_itself_and_parents(view->container);
+	transaction_commit_dirty();
 	return 0;
 }
 
@@ -1234,7 +1236,7 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 						config->urgent_timeout);
 			} else {
 				sway_log_errno(SWAY_ERROR, "Unable to create urgency timer");
-				handle_urgent_timeout(view);
+				view_set_urgent(view, false);
 			}
 		} else {
 			view_set_urgent(view, false);

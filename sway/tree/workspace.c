@@ -298,6 +298,10 @@ void workspace_destroy(struct sway_workspace *workspace) {
 
 void workspace_begin_destroy(struct sway_workspace *workspace) {
 	sway_log(SWAY_DEBUG, "Destroying workspace '%s'", workspace->name);
+	// The workspace is leaving its output, so no commit will update its
+	// urgency. That is only visible over IPC, which should report it as not
+	// urgent before `empty`.
+	workspace_detect_urgent(workspace);
 	ipc_event_workspace(NULL, workspace, "empty"); // intentional
 	wl_signal_emit_mutable(&workspace->node.events.destroy, &workspace->node);
 
