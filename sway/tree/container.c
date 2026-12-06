@@ -1540,7 +1540,11 @@ void container_replace(struct sway_container *container,
 		container_fullscreen_disable(container);
 	}
 	if (scratchpad) {
-		ws = container->pending.workspace;
+		// A hidden container is hidden again.
+		if (!container_is_scratchpad_hidden(container)) {
+			ws = container->pending.workspace;
+		}
+
 		root_scratchpad_show(container);
 		root_scratchpad_remove_container(container);
 	}
