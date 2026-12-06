@@ -360,6 +360,10 @@ bool workspace_name_is_internal(const char *name) {
 	return has_prefix(name, "__");
 }
 
+bool workspace_is_internal(struct sway_workspace *ws) {
+	return ws == root->scratch_ws;
+}
+
 static void workspace_name_from_binding(const struct sway_binding * binding,
 		const char* output_name, int *min_order, char **earliest_name) {
 	char *cmdlist = strdup(binding->command);
@@ -746,7 +750,7 @@ bool workspace_switch(struct sway_workspace *workspace) {
 }
 
 bool workspace_is_visible(struct sway_workspace *ws) {
-	if (ws->node.destroying) {
+	if (ws->node.destroying || workspace_is_internal(ws)) {
 		return false;
 	}
 	return output_get_active_workspace(ws->output) == ws;
@@ -826,6 +830,11 @@ static bool find_urgent_iterator(struct sway_container *con, void *data) {
 }
 
 void workspace_detect_urgent(struct sway_workspace *workspace) {
+	if (workspace_is_internal(workspace)) {
+		// `__i3_scratch` is internal, so its urgency is never reported.
+		return;
+	}
+
 	bool new_urgent = (bool)workspace_find_container(workspace,
 			find_urgent_iterator, NULL);
 

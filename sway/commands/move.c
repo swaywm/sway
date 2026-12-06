@@ -655,6 +655,11 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 		return cmd_results_new(CMD_FAILURE, "No workspace to move");
 	}
 
+	if (workspace_is_internal(workspace)) {
+		return cmd_results_new(CMD_FAILURE,
+				"Can't move the sway-internal workspace");
+	}
+
 	struct sway_output *old_output = workspace->output;
 	int center_x = workspace->width / 2 + workspace->x,
 		center_y = workspace->height / 2 + workspace->y;
