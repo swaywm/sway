@@ -41,6 +41,8 @@ struct sway_output;
 struct wlr_layer_surface_v1 *toplevel_layer_surface_from_surface(
 		struct wlr_surface *surface);
 
+bool layer_surface_accepts_focus(struct wlr_layer_surface_v1 *layer);
+
 void arrange_layers(struct sway_output *output);
 
 void destroy_layers(struct sway_output *output);
