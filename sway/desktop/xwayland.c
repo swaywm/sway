@@ -600,10 +600,10 @@ static void handle_request_configure(struct wl_listener *listener, void *data) {
 				view->container->pending.content_height);
 		node_set_dirty(&view->container->node);
 	} else {
-		configure(view, view->container->current.content_x,
-				view->container->current.content_y,
-				view->container->current.content_width,
-				view->container->current.content_height);
+		// Keep the geometry the window was last configured to, which an
+		// unfinished transaction may not have applied yet.
+		configure(view, xsurface->x, xsurface->y,
+				xsurface->width, xsurface->height);
 	}
 }
 
