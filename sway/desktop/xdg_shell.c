@@ -42,10 +42,8 @@ static void popup_handle_destroy(struct wl_listener *listener, void *data) {
 	free(popup);
 }
 
-static void popup_unconstrain(struct sway_xdg_popup *popup) {
-	struct sway_view *view = popup->view;
-	struct wlr_xdg_popup *wlr_popup = popup->wlr_xdg_popup;
-
+static void popup_unconstrain(struct sway_view *view,
+		struct wlr_xdg_popup *wlr_popup) {
 	struct sway_workspace *workspace = view->container->pending.workspace;
 	if (!workspace) {
 		// is null if in the scratchpad
@@ -69,13 +67,13 @@ static void popup_unconstrain(struct sway_xdg_popup *popup) {
 static void popup_handle_surface_commit(struct wl_listener *listener, void *data) {
 	struct sway_xdg_popup *popup = wl_container_of(listener, popup, surface_commit);
 	if (popup->wlr_xdg_popup->base->initial_commit) {
-		popup_unconstrain(popup);
+		popup_unconstrain(popup->view, popup->wlr_xdg_popup);
 	}
 }
 
 static void popup_handle_reposition(struct wl_listener *listener, void *data) {
 	struct sway_xdg_popup *popup = wl_container_of(listener, popup, reposition);
-	popup_unconstrain(popup);
+	popup_unconstrain(popup->view, popup->wlr_xdg_popup);
 }
 
 static struct sway_xdg_popup *popup_create(struct wlr_xdg_popup *wlr_popup,
