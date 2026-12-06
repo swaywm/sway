@@ -23,7 +23,7 @@ struct cmd_results *cmd_fullscreen(int argc, char **argv) {
 	if (!container) {
 		// If the focus is not a container, do nothing successfully
 		return cmd_results_new(CMD_SUCCESS, NULL);
-	} else if (!container->pending.workspace) {
+	} else if (container_is_scratchpad_hidden_or_child(container)) {
 		// If in the scratchpad, operate on the highest container
 		container = container_toplevel_ancestor(container);
 	}
