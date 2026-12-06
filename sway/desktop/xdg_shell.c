@@ -33,6 +33,7 @@ static void popup_handle_new_popup(struct wl_listener *listener, void *data) {
 static void popup_handle_destroy(struct wl_listener *listener, void *data) {
 	struct sway_xdg_popup *popup = wl_container_of(listener, popup, destroy);
 
+	popup->wlr_xdg_popup->base->data = NULL;
 	wl_list_remove(&popup->new_popup.link);
 	wl_list_remove(&popup->destroy.link);
 	wl_list_remove(&popup->surface_commit.link);
@@ -541,6 +542,7 @@ static void handle_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&xdg_shell_view->map.link);
 	wl_list_remove(&xdg_shell_view->unmap.link);
 	wl_list_remove(&xdg_shell_view->commit.link);
+	view->wlr_xdg_toplevel->base->data = NULL;
 	view->wlr_xdg_toplevel = NULL;
 	if (view->xdg_decoration) {
 		view->xdg_decoration->view = NULL;
