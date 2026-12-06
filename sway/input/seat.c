@@ -1146,6 +1146,20 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 	struct sway_container *container = node->type == N_CONTAINER ?
 		node->sway_container : NULL;
 
+	bool hidden = container &&
+		container_is_scratchpad_hidden_or_child(container);
+	if (hidden) {
+		// Hidden containers only take focus in global fullscreen, and
+		// the seat stays on its workspace.
+		struct sway_container *fs = root->fullscreen_global;
+		if (!container || !fs || (container != fs &&
+				!container_has_ancestor(container, fs))) {
+			return;
+		}
+
+		new_workspace = NULL;
+	}
+
 	// Deny setting focus to a view which is hidden by a fullscreen container or global
 	if (container && container_obstructing_fullscreen_container(container)) {
 		return;
@@ -1193,7 +1207,10 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 	}
 
 	// emit ipc events
-	set_workspace(seat, new_workspace);
+	if (!hidden) {
+		set_workspace(seat, new_workspace);
+	}
+
 	if (container && container->view) {
 		ipc_event_window(container, "focus");
 	}
@@ -1458,7 +1475,14 @@ struct sway_workspace *seat_get_focused_workspace(struct sway_seat *seat) {
 		return NULL;
 	}
 	if (focus->type == N_CONTAINER) {
-		return focus->sway_container->pending.workspace;
+		struct sway_workspace *ws = focus->sway_container->pending.workspace;
+		if (container_is_scratchpad_hidden_or_child(focus->sway_container)) {
+			// A hidden container shown in global fullscreen is focused,
+			// but the seat stays on its last workspace.
+			return seat_get_last_known_workspace(seat);
+		}
+
+		return ws;
 	}
 	if (focus->type == N_WORKSPACE) {
 		return focus->sway_workspace;

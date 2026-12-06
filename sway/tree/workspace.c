@@ -169,11 +169,9 @@ struct sway_output *workspace_get_initial_output(const char *name) {
 	}
 	// Otherwise try to put it on the focused output
 	struct sway_seat *seat = input_manager_current_seat();
-	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
-	if (focus && focus->type == N_WORKSPACE) {
-		return focus->sway_workspace->output;
-	} else if (focus && focus->type == N_CONTAINER) {
-		return focus->sway_container->pending.workspace->output;
+	struct sway_workspace *focus_ws = seat_get_focused_workspace(seat);
+	if (focus_ws) {
+		return focus_ws->output;
 	}
 	// Fallback to the first output or the headless output
 	return root->outputs->length ? root->outputs->items[0] : root->fallback_output;

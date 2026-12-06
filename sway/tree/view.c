@@ -672,11 +672,9 @@ static struct sway_workspace *select_workspace(struct sway_view *view) {
 	}
 
 	// Use the focused workspace
-	struct sway_node *node = seat_get_focus_inactive(seat, &root->node);
-	if (node && node->type == N_WORKSPACE) {
-		return node->sway_workspace;
-	} else if (node && node->type == N_CONTAINER) {
-		return node->sway_container->pending.workspace;
+	struct sway_workspace *focus_ws = seat_get_focused_workspace(seat);
+	if (focus_ws) {
+		return focus_ws;
 	}
 
 	// When there's no outputs connected, the above should match a workspace on
