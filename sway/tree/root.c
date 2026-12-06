@@ -186,9 +186,7 @@ void root_scratchpad_show(struct sway_container *con) {
 		seat_set_raw_focus(seat, node);
 	} else {
 		// Act on the ancestor of scratchpad hidden split containers
-		while (con->pending.parent) {
-			con = con->pending.parent;
-		}
+		con = container_toplevel_ancestor(con);
 	}
 	workspace_add_floating(new_ws, con);
 

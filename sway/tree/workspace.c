@@ -720,13 +720,7 @@ struct sway_workspace *workspace_output_prev(struct sway_workspace *current) {
 struct sway_workspace *workspace_auto_back_and_forth(
 		struct sway_workspace *workspace) {
 	struct sway_seat *seat = input_manager_current_seat();
-	struct sway_workspace *active_ws = NULL;
-	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
-	if (focus && focus->type == N_WORKSPACE) {
-		active_ws = focus->sway_workspace;
-	} else if (focus && focus->type == N_CONTAINER) {
-		active_ws = focus->sway_container->pending.workspace;
-	}
+	struct sway_workspace *active_ws = seat_get_focused_workspace(seat);
 
 	if (config->auto_back_and_forth && active_ws && active_ws == workspace &&
 			seat->prev_workspace_name) {

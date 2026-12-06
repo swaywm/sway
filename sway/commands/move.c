@@ -814,6 +814,13 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID, "%s", expected_position_syntax);
 	}
 
+	struct sway_workspace *ws = container->pending.workspace;
+	if (!ws) {
+		// Place a hidden container relative to the workspace it will be
+		// shown on.
+		ws = seat_get_focused_workspace(config->handler_context.seat);
+	}
+
 	bool absolute = false;
 	if (strcmp(argv[0], "absolute") == 0) {
 		absolute = true;
@@ -842,11 +849,6 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 			lx = root->x + (root->width - container->pending.width) / 2;
 			ly = root->y + (root->height - container->pending.height) / 2;
 		} else {
-			struct sway_workspace *ws = container->pending.workspace;
-			if (!ws) {
-				struct sway_seat *seat = config->handler_context.seat;
-				ws = seat_get_focused_workspace(seat);
-			}
 			lx = ws->x + (ws->width - container->pending.width) / 2;
 			ly = ws->y + (ws->height - container->pending.height) / 2;
 		}
@@ -881,12 +883,6 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 	}
 	if (ly.unit == MOVEMENT_UNIT_INVALID) {
 		return cmd_results_new(CMD_INVALID, "Invalid y position specified");
-	}
-
-	struct sway_workspace *ws = container->pending.workspace;
-	if (!ws) {
-		struct sway_seat *seat = config->handler_context.seat;
-		ws = seat_get_focused_workspace(seat);
 	}
 
 	switch (lx.unit) {
