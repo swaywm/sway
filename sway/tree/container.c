@@ -1240,6 +1240,7 @@ static void container_fullscreen_global(struct sway_container *con) {
 	set_fullscreen(con, true);
 
 	root->fullscreen_global = con;
+	con->pending.fullscreen_mode = FULLSCREEN_GLOBAL;
 	con->saved_x = con->pending.x;
 	con->saved_y = con->pending.y;
 	con->saved_width = con->pending.width;
@@ -1253,7 +1254,6 @@ static void container_fullscreen_global(struct sway_container *con) {
 		}
 	}
 
-	con->pending.fullscreen_mode = FULLSCREEN_GLOBAL;
 	container_end_mouse_operation(con);
 	ipc_event_window(con, "fullscreen_mode");
 }
