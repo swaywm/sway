@@ -304,6 +304,9 @@ static void handle_session_lock(struct wl_listener *listener, void *data) {
 	wlr_session_lock_v1_send_locked(lock);
 	server.session_lock.lock = sway_lock;
 
+	// Restoring focus from a layer surface can clear a view's urgency.
+	transaction_commit_dirty();
+
 	// The lock screen covers everything, so check if any active inhibition got
 	// deactivated due to lost visibility.
 	sway_idle_inhibit_v1_check_active();

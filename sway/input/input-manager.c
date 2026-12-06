@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/types/wlr_virtual_pointer_v1.h>
 #include "sway/config.h"
+#include "sway/desktop/transaction.h"
 #include "sway/input/cursor.h"
 #include "sway/input/input-manager.h"
 #include "sway/input/keyboard.h"
@@ -426,6 +427,9 @@ static void handle_transient_seat_manager_create_seat(
 	} else {
 		wlr_transient_seat_v1_deny(transient_seat);
 	}
+
+	// The new seat's first focus can clear a view's urgency.
+	transaction_commit_dirty();
 }
 
 struct sway_input_manager *input_manager_create(struct sway_server *server) {

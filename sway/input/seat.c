@@ -411,6 +411,9 @@ static void drag_handle_destroy(struct wl_listener *listener, void *data) {
 	drag->wlr_drag->data = NULL;
 	wl_list_remove(&drag->destroy.link);
 	free(drag);
+
+	// Restoring focus can clear a view's urgency.
+	transaction_commit_dirty();
 }
 
 static void handle_request_start_drag(struct wl_listener *listener,
