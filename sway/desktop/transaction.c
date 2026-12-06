@@ -13,6 +13,7 @@
 #include "sway/server.h"
 #include "sway/tree/container.h"
 #include "sway/tree/node.h"
+#include "sway/tree/root.h"
 #include "sway/tree/view.h"
 #include "sway/tree/workspace.h"
 #include "list.h"
@@ -957,10 +958,22 @@ bool transaction_notify_view_ready_by_geometry(struct sway_view *view,
 	return false;
 }
 
+static void detect_urgent_iterator(struct sway_workspace *ws, void *data) {
+	workspace_detect_urgent(ws);
+}
+
+static void detect_urgent_workspaces(void) {
+	root_for_each_workspace(detect_urgent_iterator, NULL);
+	output_for_each_workspace(root->fallback_output,
+		detect_urgent_iterator, NULL);
+}
+
 static void _transaction_commit_dirty(bool server_request) {
 	if (!server.dirty_nodes->length) {
 		return;
 	}
+
+	detect_urgent_workspaces();
 
 	if (!server.pending_transaction) {
 		server.pending_transaction = transaction_create();

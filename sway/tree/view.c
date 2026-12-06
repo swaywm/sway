@@ -508,6 +508,7 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 void view_request_urgent(struct sway_view *view) {
 	if (config->focus_on_window_activation != FOWA_NONE) {
 		view_set_urgent(view, true);
+		transaction_commit_dirty();
 	}
 }
 
@@ -1002,7 +1003,6 @@ void view_unmap(struct sway_view *view) {
 		arrange_root();
 	} else if (ws && !ws->node.destroying) {
 		arrange_workspace(ws);
-		workspace_detect_urgent(ws);
 	}
 
 	struct sway_seat *seat;
@@ -1215,9 +1215,8 @@ void view_set_urgent(struct sway_view *view, bool enable) {
 
 	ipc_event_window(view->container, "urgent");
 
-	if (!container_is_scratchpad_hidden_or_child(view->container)) {
-		workspace_detect_urgent(view->container->pending.workspace);
-	}
+	// Commits update the workspace urgency.
+	node_set_dirty(&view->container->node);
 }
 
 bool view_is_urgent(struct sway_view *view) {

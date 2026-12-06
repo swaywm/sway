@@ -233,8 +233,6 @@ static void container_move_to_workspace(struct sway_container *container,
 	if (container->view) {
 		ipc_event_window(container, "move");
 	}
-	workspace_detect_urgent(old_workspace);
-	workspace_detect_urgent(workspace);
 	workspace_focus_fullscreen(workspace);
 }
 
@@ -248,7 +246,6 @@ static void container_move_to_container(struct sway_container *container,
 		container_move_to_workspace(container, destination->pending.workspace);
 		return;
 	}
-	struct sway_workspace *old_workspace = container->pending.workspace;
 
 	container_detach(container);
 	container->pending.width = container->pending.height = 0;
@@ -266,11 +263,6 @@ static void container_move_to_container(struct sway_container *container,
 
 	if (destination->pending.workspace) {
 		workspace_focus_fullscreen(destination->pending.workspace);
-		workspace_detect_urgent(destination->pending.workspace);
-	}
-
-	if (old_workspace && old_workspace != destination->pending.workspace) {
-		workspace_detect_urgent(old_workspace);
 	}
 }
 
