@@ -826,9 +826,12 @@ static bool find_urgent_iterator(struct sway_container *con, void *data) {
 	return con->view && view_is_urgent(con->view);
 }
 
+bool workspace_has_urgent_view(struct sway_workspace *workspace) {
+	return workspace_find_container(workspace, find_urgent_iterator, NULL);
+}
+
 void workspace_detect_urgent(struct sway_workspace *workspace) {
-	bool new_urgent = (bool)workspace_find_container(workspace,
-			find_urgent_iterator, NULL);
+	bool new_urgent = workspace_has_urgent_view(workspace);
 
 	if (workspace->urgent != new_urgent) {
 		workspace->urgent = new_urgent;
