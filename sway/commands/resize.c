@@ -63,6 +63,24 @@ struct sway_container *container_find_resize_parent(struct sway_container *con,
 	return NULL;
 }
 
+/**
+ * Get the size a tiled container has in its parent's layout. A fullscreen
+ * container is shown at another size, so derive its size from its share.
+ */
+static double layout_width(struct sway_container *con) {
+	if (con->pending.fullscreen_mode == FULLSCREEN_NONE) {
+		return con->pending.width;
+	}
+	return round(con->width_fraction * con->child_total_width);
+}
+
+static double layout_height(struct sway_container *con) {
+	if (con->pending.fullscreen_mode == FULLSCREEN_NONE) {
+		return con->pending.height;
+	}
+	return round(con->height_fraction * con->child_total_height);
+}
+
 void container_resize_tiled(struct sway_container *con,
 		uint32_t axis, int amount) {
 	if (!con) {
@@ -110,7 +128,7 @@ void container_resize_tiled(struct sway_container *con,
 		for (int i = 0; i < resize->length; i++) {
 			struct sway_container *sibling = resize->items[i];
 			double change = sibling == con ? amount : -sibling_amount;
-			if (sibling->pending.width + change < MIN_SANE_W) {
+			if (layout_width(sibling) + change < MIN_SANE_W) {
 				goto cleanup;
 			}
 		}
@@ -122,7 +140,7 @@ void container_resize_tiled(struct sway_container *con,
 		// to avoid rounding issues
 		for (int i = 0; i < siblings->length; ++i) {
 			struct sway_container *con = siblings->items[i];
-			con->width_fraction = con->pending.width / con->child_total_width;
+			con->width_fraction = layout_width(con) / con->child_total_width;
 		}
 
 		double amount_fraction = (double)amount / con->child_total_width;
@@ -138,7 +156,7 @@ void container_resize_tiled(struct sway_container *con,
 		for (int i = 0; i < resize->length; i++) {
 			struct sway_container *sibling = resize->items[i];
 			double change = sibling == con ? amount : -sibling_amount;
-			if (sibling->pending.height + change < MIN_SANE_H) {
+			if (layout_height(sibling) + change < MIN_SANE_H) {
 				goto cleanup;
 			}
 		}
@@ -150,7 +168,7 @@ void container_resize_tiled(struct sway_container *con,
 		// to avoid rounding issues
 		for (int i = 0; i < siblings->length; ++i) {
 			struct sway_container *con = siblings->items[i];
-			con->height_fraction = con->pending.height / con->child_total_height;
+			con->height_fraction = layout_height(con) / con->child_total_height;
 		}
 
 		double amount_fraction = (double)amount / con->child_total_height;
@@ -302,7 +320,7 @@ static struct cmd_results *resize_set_tiled(struct sway_container *con,
 		}
 		if (width->unit == MOVEMENT_UNIT_PX) {
 			container_resize_tiled(con, AXIS_HORIZONTAL,
-					width->amount - con->pending.width);
+					width->amount - layout_width(con));
 		}
 	}
 
@@ -323,7 +341,7 @@ static struct cmd_results *resize_set_tiled(struct sway_container *con,
 		}
 		if (height->unit == MOVEMENT_UNIT_PX) {
 			container_resize_tiled(con, AXIS_VERTICAL,
-					height->amount - con->pending.height);
+					height->amount - layout_height(con));
 		}
 	}
 
