@@ -484,7 +484,7 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 
 	switch (config->focus_on_window_activation) {
 	case FOWA_SMART:
-		if (ws && workspace_is_visible(ws)) {
+		if (workspace_is_visible(ws)) {
 			seat_set_focus_container(seat, view->container);
 			container_raise_floating(view->container);
 		} else {

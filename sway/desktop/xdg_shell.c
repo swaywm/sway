@@ -47,7 +47,7 @@ static void popup_unconstrain(struct sway_xdg_popup *popup) {
 	struct wlr_xdg_popup *wlr_popup = popup->wlr_xdg_popup;
 
 	struct sway_workspace *workspace = view->container->pending.workspace;
-	if (!workspace || container_is_scratchpad_hidden_or_child(view->container)) {
+	if (container_is_scratchpad_hidden_or_child(view->container)) {
 		// Hidden in the scratchpad, with no output to constrain to.
 		return;
 	}

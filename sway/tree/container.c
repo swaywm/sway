@@ -588,7 +588,8 @@ struct sway_container *container_obstructing_fullscreen_container(struct sway_co
 {
 	struct sway_workspace *workspace = container->pending.workspace;
 
-	if (workspace && workspace->fullscreen && !container_is_fullscreen_or_child(container)) {
+	if (!container_is_scratchpad_hidden_or_child(container) &&
+			workspace->fullscreen && !container_is_fullscreen_or_child(container)) {
 		if (container_is_transient_for(container, workspace->fullscreen)) {
 			return NULL;
 		}
@@ -863,7 +864,7 @@ static void floating_natural_resize(struct sway_container *con) {
 
 void container_floating_resize_and_center(struct sway_container *con) {
 	struct sway_workspace *ws = con->pending.workspace;
-	if (!ws || container_is_scratchpad_hidden_or_child(con)) {
+	if (container_is_scratchpad_hidden_or_child(con)) {
 		// On scratchpad, just resize
 		floating_natural_resize(con);
 		return;
@@ -1330,7 +1331,7 @@ void container_set_fullscreen(struct sway_container *con,
 		if (root->fullscreen_global) {
 			container_fullscreen_disable(root->fullscreen_global);
 		}
-		if (con->pending.workspace && con->pending.workspace->fullscreen) {
+		if (con->pending.workspace->fullscreen) {
 			container_fullscreen_disable(con->pending.workspace->fullscreen);
 		}
 		container_fullscreen_workspace(con);
