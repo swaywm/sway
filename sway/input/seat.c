@@ -1128,8 +1128,6 @@ void seat_set_raw_focus(struct sway_seat *seat, struct sway_node *node) {
 	wl_list_insert(&seat->focus_stack, &seat_node->link);
 	node_set_dirty(node);
 
-	// If focusing a scratchpad container that is fullscreen global, parent
-	// will be NULL
 	struct sway_node *parent = node_get_parent(node);
 	if (parent) {
 		node_set_dirty(parent);

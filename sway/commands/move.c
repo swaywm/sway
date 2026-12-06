@@ -350,8 +350,7 @@ static bool container_move_in_direction(struct sway_container *container,
 			continue;
 		}
 
-		// Only scratchpad hidden containers don't have siblings
-		// so siblings != NULL here
+		// A tiled container always has siblings.
 		siblings = container_get_siblings(current);
 		index = list_find(siblings, current);
 		desired = index + offs;
@@ -973,7 +972,7 @@ static struct cmd_results *cmd_move_to_scratchpad(void) {
 
 	if (!con->scratchpad) {
 		root_scratchpad_add_container(con, NULL);
-	} else if (con->pending.workspace) {
+	} else {
 		root_scratchpad_hide(con);
 	}
 	return cmd_results_new(CMD_SUCCESS, NULL);

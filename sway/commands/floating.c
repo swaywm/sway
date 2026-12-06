@@ -50,10 +50,7 @@ struct cmd_results *cmd_floating(int argc, char **argv) {
 
 	container_set_floating(container, wants_floating);
 
-	// Floating containers in the scratchpad should be ignored
-	if (container->pending.workspace) {
-		arrange_workspace(container->pending.workspace);
-	}
+	arrange_workspace(container->pending.workspace);
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
