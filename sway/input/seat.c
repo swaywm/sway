@@ -649,11 +649,11 @@ static void seat_reset_input_config(struct sway_seat *seat,
 }
 
 /**
- * Get the name of the built-in output, if any. Returns NULL if there isn't
- * exactly one built-in output.
+ * Get the built-in output, if any. Returns NULL if there isn't exactly one
+ * built-in output.
  */
-static const char *get_builtin_output_name(void) {
-	const char *match = NULL;
+static struct sway_output *get_builtin_output(void) {
+	struct sway_output *match = NULL;
 	for (int i = 0; i < root->outputs->length; ++i) {
 		struct sway_output *output = root->outputs->items[i];
 		const char *name = output->wlr_output->name;
@@ -662,7 +662,7 @@ static const char *get_builtin_output_name(void) {
 			if (match != NULL) {
 				return NULL;
 			}
-			match = name;
+			match = output;
 		}
 	}
 	return match;
@@ -676,6 +676,16 @@ static bool is_touch_or_tablet_tool(struct sway_seat_device *seat_device) {
 	default:
 		return false;
 	}
+}
+
+static void seat_map_input_to_output(struct sway_seat *seat,
+		struct sway_seat_device *sway_device, struct sway_output *output) {
+	wlr_cursor_map_input_to_output(seat->cursor->cursor,
+		sway_device->input_device->wlr_device, output->wlr_output);
+	wlr_cursor_map_input_to_region(seat->cursor->cursor,
+		sway_device->input_device->wlr_device, NULL);
+	sway_log(SWAY_DEBUG,
+		"Mapped to output %s", output->wlr_output->name);
 }
 
 static void seat_apply_input_mapping(struct sway_seat *seat,
@@ -723,15 +733,19 @@ static void seat_apply_input_mapping(struct sway_seat *seat,
 #if WLR_HAS_LIBINPUT_BACKEND
 		if (mapped_to_output == NULL && is_touch_or_tablet_tool(sway_device) &&
 				sway_libinput_device_is_builtin(sway_device->input_device)) {
-			mapped_to_output = get_builtin_output_name();
-			if (mapped_to_output) {
+			struct sway_output *output = get_builtin_output();
+			if (output) {
 				sway_log(SWAY_DEBUG, "Auto-detected output '%s' for device '%s'",
-					mapped_to_output, sway_device->input_device->identifier);
+					output->wlr_output->name,
+					sway_device->input_device->identifier);
+				seat_map_input_to_output(seat, sway_device, output);
 			}
+
+			return;
 		}
 #else
 		(void)is_touch_or_tablet_tool;
-		(void)get_builtin_output_name;
+		(void)get_builtin_output;
 #endif
 		if (mapped_to_output == NULL) {
 			return;
@@ -754,12 +768,7 @@ static void seat_apply_input_mapping(struct sway_seat *seat,
 				mapped_to_output, sway_device->input_device->identifier);
 			return;
 		}
-		wlr_cursor_map_input_to_output(seat->cursor->cursor,
-			sway_device->input_device->wlr_device, output->wlr_output);
-		wlr_cursor_map_input_to_region(seat->cursor->cursor,
-			sway_device->input_device->wlr_device, NULL);
-		sway_log(SWAY_DEBUG,
-			"Mapped to output %s", output->wlr_output->name);
+		seat_map_input_to_output(seat, sway_device, output);
 		return;
 	case MAPPED_TO_REGION:
 		sway_log(SWAY_DEBUG, "Mapping input device %s to %d,%d %dx%d",
