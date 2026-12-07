@@ -218,6 +218,25 @@ static void arrange_floating(list_t *floating) {
 	}
 }
 
+/**
+ * Give a fullscreen container the geometry of its output, or of the whole
+ * layout for global fullscreen.
+ */
+static void set_fullscreen_geometry(struct sway_container *con) {
+	if (con->pending.fullscreen_mode == FULLSCREEN_GLOBAL) {
+		con->pending.x = root->x;
+		con->pending.y = root->y;
+		con->pending.width = root->width;
+		con->pending.height = root->height;
+	} else if (con->pending.workspace && con->pending.workspace->output) {
+		struct sway_output *output = con->pending.workspace->output;
+		con->pending.x = output->lx;
+		con->pending.y = output->ly;
+		con->pending.width = output->width;
+		con->pending.height = output->height;
+	}
+}
+
 static void arrange_children(list_t *children,
 		enum sway_container_layout layout, struct wlr_box *parent) {
 	// Calculate x, y, width and height of children
@@ -242,6 +261,13 @@ static void arrange_children(list_t *children,
 	// Recurse into child containers
 	for (int i = 0; i < children->length; ++i) {
 		struct sway_container *child = children->items[i];
+		// The layout above also gives a fullscreen child a tiled slot, which
+		// keeps the size fractions of its siblings intact. Its geometry,
+		// though, must stay that of the output: cursor warping and other
+		// users read it.
+		if (child->pending.fullscreen_mode != FULLSCREEN_NONE) {
+			set_fullscreen_geometry(child);
+		}
 		arrange_container(child);
 	}
 }
@@ -309,10 +335,7 @@ void arrange_workspace(struct sway_workspace *workspace) {
 			workspace->x, workspace->y);
 	if (workspace->fullscreen) {
 		struct sway_container *fs = workspace->fullscreen;
-		fs->pending.x = output->lx;
-		fs->pending.y = output->ly;
-		fs->pending.width = output->width;
-		fs->pending.height = output->height;
+		set_fullscreen_geometry(fs);
 		arrange_container(fs);
 	} else {
 		struct wlr_box box;
@@ -348,10 +371,7 @@ void arrange_root(void) {
 
 	if (root->fullscreen_global) {
 		struct sway_container *fs = root->fullscreen_global;
-		fs->pending.x = root->x;
-		fs->pending.y = root->y;
-		fs->pending.width = root->width;
-		fs->pending.height = root->height;
+		set_fullscreen_geometry(fs);
 		arrange_container(fs);
 	} else {
 		for (int i = 0; i < root->outputs->length; ++i) {
