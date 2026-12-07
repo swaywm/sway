@@ -808,6 +808,17 @@ bool server_start(struct sway_server *server) {
 		wlr_primary_selection_v1_device_manager_create(server->wl_display);
 	}
 
+	// While no output is enabled, views map to the fallback output's
+	// workspace, which seats focus. It is dropped once an output is enabled,
+	// which creates its own.
+	char *name = workspace_next_name(root->fallback_output);
+	struct sway_workspace *ws = workspace_create(root->fallback_output, name);
+	free(name);
+	struct sway_seat *seat;
+	wl_list_for_each(seat, &server->input->seats, link) {
+		seat_set_focus_workspace(seat, ws);
+	}
+
 	sway_log(SWAY_INFO, "Starting backend on wayland display '%s'",
 			server->socket);
 	if (!wlr_backend_start(server->backend)) {
