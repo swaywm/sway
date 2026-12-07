@@ -62,9 +62,10 @@ static void popup_unconstrain(struct sway_view *view,
 
 	// the output box expressed in the coordinate system of the toplevel parent
 	// of the popup
+	struct wlr_box *geometry = &view->wlr_xdg_toplevel->base->geometry;
 	struct wlr_box output_toplevel_sx_box = {
-		.x = output->lx - view->container->pending.content_x + view->geometry.x,
-		.y = output->ly - view->container->pending.content_y + view->geometry.y,
+		.x = output->lx - view->container->pending.content_x + geometry->x,
+		.y = output->ly - view->container->pending.content_y + geometry->y,
 		.width = output->width,
 		.height = output->height,
 	};
@@ -494,6 +495,21 @@ static void handle_unmap(struct wl_listener *listener, void *data) {
 	wl_list_remove(&xdg_shell_view->set_app_id.link);
 }
 
+// Place the popups created before the view was mapped: those whose initial
+// configure is still pending, and reactive ones. Others can't be configured
+// again unless they are repositioned.
+static void place_popups(struct sway_view *view, struct wl_list *popups) {
+	struct wlr_xdg_popup *popup;
+	wl_list_for_each(popup, popups, link) {
+		if (popup->base->initialized && (popup->base->configure_idle ||
+				popup->scheduled.rules.reactive)) {
+			popup_unconstrain(view, popup);
+		}
+
+		place_popups(view, &popup->base->popups);
+	}
+}
+
 static void handle_map(struct wl_listener *listener, void *data) {
 	struct sway_xdg_shell_view *xdg_shell_view =
 		wl_container_of(listener, xdg_shell_view, map);
@@ -521,6 +537,7 @@ static void handle_map(struct wl_listener *listener, void *data) {
 		toplevel->requested.fullscreen_output,
 		csd);
 
+	place_popups(view, &toplevel->base->popups);
 	transaction_commit_dirty();
 
 	xdg_shell_view->request_maximize.notify = handle_request_maximize;
