@@ -86,6 +86,7 @@ static void handle_seat_destroy(struct wl_listener *listener, void *data) {
 		seat_node_destroy(seat_node);
 	}
 	sway_input_method_relay_finish(&seat->im_relay);
+	seatop_end(seat);
 	sway_cursor_destroy(seat->cursor);
 	wl_list_remove(&seat->new_node.link);
 	wl_list_remove(&seat->request_start_drag.link);
@@ -1355,6 +1356,14 @@ void seat_unfocus_unless_client(struct sway_seat *seat, struct wl_client *client
 			wlr_seat_touch_point_clear_focus(seat->wlr_seat,
 					now.tv_nsec / 1000, point->touch_id);
 		}
+	}
+	// An unmanaged Xwayland surface can have keyboard focus without being
+	// the focused node
+	struct wlr_surface *keyboard_focus =
+		seat->wlr_seat->keyboard_state.focused_surface;
+	if (keyboard_focus &&
+			wl_resource_get_client(keyboard_focus->resource) != client) {
+		seat_set_focus_surface(seat, NULL, false);
 	}
 }
 
