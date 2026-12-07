@@ -59,6 +59,15 @@ static void restore_workspaces(struct sway_output *output) {
 	// Saved workspaces
 	while (root->fallback_output->workspaces->length) {
 		struct sway_workspace *ws = root->fallback_output->workspaces->items[0];
+		// Drop an empty workspace that only held the place of the missing
+		// outputs, so that this output creates its usual default workspace.
+		// One with sticky containers is kept, as this output has no workspace
+		// yet to take them.
+		if (workspace_is_empty(ws) && !workspace_num_sticky_containers(ws)) {
+			workspace_begin_destroy(ws);
+			continue;
+		}
+
 		workspace_detach(ws);
 		output_add_workspace(output, ws);
 
