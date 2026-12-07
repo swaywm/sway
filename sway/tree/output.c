@@ -236,18 +236,13 @@ static void output_evacuate(struct sway_output *output) {
 		struct sway_workspace *new_output_ws =
 			output_get_active_workspace(new_output);
 
-		if (workspace_is_empty(workspace)) {
-			// If the new output has an active workspace (the noop output may
-			// not have one), move all sticky containers to it
-			if (new_output_ws &&
-					workspace_num_sticky_containers(workspace) > 0) {
-				evacuate_sticky(workspace, new_output);
-			}
-
-			if (workspace_num_sticky_containers(workspace) == 0) {
-				workspace_begin_destroy(workspace);
-				continue;
-			}
+		// An empty workspace is destroyed and its sticky containers move to
+		// the new output's active workspace. Only the fallback output can have
+		// none, and it then keeps this workspace for views to map to.
+		if (workspace_is_empty(workspace) && new_output_ws) {
+			evacuate_sticky(workspace, new_output);
+			workspace_begin_destroy(workspace);
+			continue;
 		}
 
 		workspace_output_add_priority(workspace, new_output);
