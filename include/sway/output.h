@@ -107,8 +107,9 @@ bool output_match_name_or_id(struct sway_output *output,
 // this ONLY includes the enabled outputs
 struct sway_output *output_by_name_or_id(const char *name_or_id);
 
-// this includes all the outputs, including disabled ones
-struct sway_output *all_output_by_name_or_id(const char *name_or_id);
+// this includes all the outputs, including disabled ones and the
+// fallback output
+struct sway_output *all_output_by_name_or_id_including_fallback(const char *name_or_id);
 
 void output_sort_workspaces(struct sway_output *output);
 

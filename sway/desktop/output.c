@@ -62,9 +62,9 @@ struct sway_output *output_by_name_or_id(const char *name_or_id) {
 	return NULL;
 }
 
-struct sway_output *all_output_by_name_or_id(const char *name_or_id) {
+struct sway_output *all_output_by_name_or_id_including_fallback(const char *name_or_id) {
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs, link) {
+	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
 		if (output_match_name_or_id(output, name_or_id)) {
 			return output;
 		}
@@ -379,7 +379,7 @@ void update_output_manager_config(struct sway_server *server) {
 		wlr_output_configuration_v1_create();
 
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs, link) {
+	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
 		if (output == root->fallback_output) {
 			continue;
 		}
