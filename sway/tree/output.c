@@ -138,7 +138,7 @@ struct sway_output *output_create(struct wlr_output *wlr_output) {
 	output->detected_subpixel = wlr_output->subpixel;
 	output->scale_filter = SCALE_FILTER_NEAREST;
 
-	wl_list_insert(&root->all_outputs, &output->link);
+	wl_list_insert(&root->all_outputs_including_fallback, &output->link);
 
 	output->workspaces = create_list();
 	output->current.workspaces = create_list();
