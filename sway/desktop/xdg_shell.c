@@ -481,6 +481,10 @@ static void handle_map(struct wl_listener *listener, void *data) {
 
 	view->natural_width = toplevel->base->geometry.width;
 	view->natural_height = toplevel->base->geometry.height;
+	// The size the view maps with is its natural size, which `view_map`
+	// lays out with. Record it, so that `handle_commit` doesn't take the
+	// commit that maps the view for a client-side resize.
+	view->geometry = toplevel->base->geometry;
 
 	bool csd = false;
 
