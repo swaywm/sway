@@ -69,7 +69,7 @@ struct sway_root *root_create(struct wl_display *wl_display) {
 	wlr_scene_node_set_enabled(&root->staging->node, false);
 
 	root->output_layout = wlr_output_layout_create(wl_display);
-	wl_list_init(&root->all_outputs_including_fallback);
+	wl_list_init(&root->all_outputs);
 	wl_signal_init(&root->events.new_node);
 	root->outputs = create_list();
 	root->non_desktop_outputs = create_list();

@@ -290,7 +290,7 @@ static void handle_session_lock(struct wl_listener *listener, void *data) {
 	}
 
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
+	wl_list_for_each(output, &root->all_outputs, link) {
 		sway_session_lock_add_output(sway_lock, output);
 	}
 

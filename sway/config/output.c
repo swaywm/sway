@@ -241,7 +241,7 @@ static void merge_output_config(struct output_config *dst, struct output_config 
 void store_output_config(struct output_config *oc) {
 	bool merged = false;
 	bool wildcard = strcmp(oc->name, "*") == 0;
-	struct sway_output *output = wildcard ? NULL : all_output_by_name_or_id_including_fallback(oc->name);
+	struct sway_output *output = wildcard ? NULL : all_output_by_name_or_id(oc->name);
 
 	char id[128];
 	if (output) {
@@ -1115,7 +1115,7 @@ out:
 
 bool apply_output_configs(struct output_config **ocs, size_t ocs_len,
 		bool test_only, bool degrade_to_off) {
-	size_t configs_len = wl_list_length(&root->all_outputs_including_fallback);
+	size_t configs_len = wl_list_length(&root->all_outputs);
 	struct matched_output_config *configs = calloc(configs_len, sizeof(*configs));
 	if (!configs) {
 		return false;
@@ -1123,7 +1123,7 @@ bool apply_output_configs(struct output_config **ocs, size_t ocs_len,
 
 	int config_idx = 0;
 	struct sway_output *sway_output;
-	wl_list_for_each(sway_output, &root->all_outputs_including_fallback, link) {
+	wl_list_for_each(sway_output, &root->all_outputs, link) {
 		struct matched_output_config *config = &configs[config_idx++];
 		config->output = sway_output;
 		config->config = find_output_config_from_list(ocs, ocs_len, sway_output);

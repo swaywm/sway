@@ -697,7 +697,7 @@ void ipc_client_handle_command(struct ipc_client *client, uint32_t payload_lengt
 			json_object_array_add(outputs, output_json);
 		}
 		struct sway_output *output;
-		wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
+		wl_list_for_each(output, &root->all_outputs, link) {
 			if (!output->enabled) {
 				json_object_array_add(outputs,
 						ipc_json_describe_disabled_output(output));

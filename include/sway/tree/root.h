@@ -55,7 +55,7 @@ struct sway_root {
 	} layers;
 
 	// Includes disabled outputs, but not the fallback output
-	struct wl_list all_outputs_including_fallback; // sway_output::link
+	struct wl_list all_outputs; // sway_output::link
 
 	double x, y;
 	double width, height;

@@ -20,7 +20,7 @@ struct cmd_results *output_cmd_hdr(int argc, char **argv) {
 				"Cannot apply toggle to all outputs");
 		}
 
-		struct sway_output *output = all_output_by_name_or_id_including_fallback(oc_name);
+		struct sway_output *output = all_output_by_name_or_id(oc_name);
 		if (!output) {
 			return cmd_results_new(CMD_FAILURE,
 				"Cannot apply toggle to unknown output %s", oc_name);

@@ -207,7 +207,7 @@ static void do_renderer_recreate(void *data) {
 	wlr_compositor_set_renderer(server->compositor, renderer);
 
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
+	wl_list_for_each(output, &root->all_outputs, link) {
 		wlr_output_init_render(output->wlr_output,
 			server->allocator, server->renderer);
 	}
