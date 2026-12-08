@@ -26,9 +26,8 @@ struct cmd_results *cmd_mode(int argc, char **argv) {
 		return error;
 	}
 
-	bool pango = strcmp(*argv, "--pango_markup") == 0;
+	bool pango = maybe_consume_flag(&argc, &argv, "--pango_markup");
 	if (pango) {
-		argc--; argv++;
 		if (argc == 0) {
 			return cmd_results_new(CMD_FAILURE, "Mode name is missing");
 		}

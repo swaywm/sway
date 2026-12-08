@@ -24,18 +24,16 @@ struct cmd_results *cmd_mark(int argc, char **argv) {
 
 	bool add = false, toggle = false;
 	while (argc > 0 && has_prefix(*argv, "--")) {
-		if (strcmp(*argv, "--add") == 0) {
+		if (maybe_consume_flag(&argc, &argv, "--add")) {
 			add = true;
-		} else if (strcmp(*argv, "--replace") == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--replace")) {
 			add = false;
-		} else if (strcmp(*argv, "--toggle") == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--toggle")) {
 			toggle = true;
 		} else {
 			return cmd_results_new(CMD_INVALID,
 					"Unrecognized argument '%s'", *argv);
 		}
-		++argv;
-		--argc;
 	}
 
 	if (!argc) {
