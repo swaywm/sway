@@ -37,7 +37,7 @@ struct cmd_results *output_cmd_unplug(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID, "Won't unplug all outputs");
 	}
 
-	struct sway_output *sway_output = all_output_by_name_or_id_including_fallback(oc_name);
+	struct sway_output *sway_output = all_output_by_name_or_id(oc_name);
 	if (!sway_output) {
 		return cmd_results_new(CMD_INVALID,
 			"Cannot unplug unknown output %s", oc_name);

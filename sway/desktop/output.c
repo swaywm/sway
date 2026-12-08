@@ -62,9 +62,9 @@ struct sway_output *output_by_name_or_id(const char *name_or_id) {
 	return NULL;
 }
 
-struct sway_output *all_output_by_name_or_id_including_fallback(const char *name_or_id) {
+struct sway_output *all_output_by_name_or_id(const char *name_or_id) {
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
+	wl_list_for_each(output, &root->all_outputs, link) {
 		if (output_match_name_or_id(output, name_or_id)) {
 			return output;
 		}
@@ -379,7 +379,7 @@ void update_output_manager_config(struct sway_server *server) {
 		wlr_output_configuration_v1_create();
 
 	struct sway_output *output;
-	wl_list_for_each(output, &root->all_outputs_including_fallback, link) {
+	wl_list_for_each(output, &root->all_outputs, link) {
 		struct wlr_output_configuration_head_v1 *config_head =
 			wlr_output_configuration_head_v1_create(config, output->wlr_output);
 		struct wlr_box output_box;
@@ -575,7 +575,7 @@ void handle_new_output(struct wl_listener *listener, void *data) {
 
 	output->server = server;
 	output->scene_output = scene_output;
-	wl_list_insert(&root->all_outputs_including_fallback, &output->link);
+	wl_list_insert(&root->all_outputs, &output->link);
 
 	wl_signal_add(&root->output_layout->events.destroy, &output->layout_destroy);
 	output->layout_destroy.notify = handle_layout_destroy;
