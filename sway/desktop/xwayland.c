@@ -314,7 +314,7 @@ static bool wants_floating(struct sway_view *view) {
 	struct wlr_xwayland_surface *surface = view->wlr_xwayland_surface;
 	struct sway_xwayland *xwayland = &server.xwayland;
 
-	if (surface->modal) {
+	if (surface->modal || surface->parent) {
 		return true;
 	}
 
