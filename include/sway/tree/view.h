@@ -213,6 +213,7 @@ struct sway_xdg_popup {
 	struct wlr_scene_tree *image_capture_tree;
 
 	struct sway_popup_desc desc;
+	uint32_t frame_done_serial;
 
 	struct wl_listener surface_commit;
 	struct wl_listener new_popup;
