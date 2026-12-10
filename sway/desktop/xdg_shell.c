@@ -313,38 +313,64 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 	}
 
 	struct sway_container *con = view->container;
-	bool geometry_changed = !wlr_box_equal(&xdg_surface->geometry, &view->geometry);
+	const struct wlr_box old_geometry = view->geometry;
+	bool geometry_changed = !wlr_box_equal(&xdg_surface->geometry, &old_geometry);
 	if (geometry_changed) {
-		// The client changed its surface size in this commit. For floating
-		// containers that aren't fullscreen, we resize the container to match.
-		// For tiling containers, we only recenter the surface.
 		memcpy(&view->geometry, &xdg_surface->geometry, sizeof(view->geometry));
-		if (container_is_floating(con) &&
-				con->pending.fullscreen_mode == FULLSCREEN_NONE) {
-			view_update_size(view);
-			// Only set the toplevel size if the current container actually has a size.
-			if (con->current.width) {
-				wlr_xdg_toplevel_set_size(toplevel, view->geometry.width,
-					view->geometry.height);
-			}
-			transaction_commit_dirty_client();
-		}
-
+		// Update centering and clipping for the committed geometry.
 		view_center_and_clip_surface(view);
 	}
 
+	bool is_resize_reply = false;
 	if (con->node.instruction) {
-		bool successful = transaction_notify_view_ready_by_serial(view,
+		is_resize_reply = transaction_notify_view_ready_by_serial(view,
 				xdg_surface->current.configure_serial);
 
 		// If we saved the view and this commit isn't what we're looking for
 		// that means the user will never actually see the buffers submitted to
 		// us here. Just send frame done events to these surfaces so they can
 		// commit another time for us.
-		if (view->saved_surface_tree && !successful) {
+		if (view->saved_surface_tree && !is_resize_reply) {
 			view_send_frame_done(view);
 		}
 	}
+
+	// Avoid resizing except floating containers that aren't fullscreen
+	if (!container_is_floating(con) || con->pending.fullscreen_mode != FULLSCREEN_NONE) {
+		return;
+	}
+
+	if (wlr_box_empty(&view->geometry)) {
+		return;
+	}
+
+	// Avoid starting another transaction if the size already matches.
+	if (con->pending.content_width == view->geometry.width &&
+			con->pending.content_height == view->geometry.height) {
+		return;
+	}
+
+	if (is_resize_reply) {
+		// Keep newer configures that arrived while this configure was in flight.
+		const struct wlr_xdg_toplevel_state *configured = &toplevel->current;
+		if ((int)con->pending.content_width != configured->width ||
+				(int)con->pending.content_height != configured->height) {
+			return;
+		}
+
+		// Refresh the size hint for the next configure without sending one now.
+		toplevel->scheduled.width = view->geometry.width;
+		toplevel->scheduled.height = view->geometry.height;
+	} else if (!geometry_changed ||
+			!transaction_can_accept_client_resize(view, &old_geometry)) {
+		return;
+	} else if (con->current.width) {
+		// Only set the toplevel size if the current container actually has a size.
+		wlr_xdg_toplevel_set_size(toplevel, view->geometry.width, view->geometry.height);
+	}
+
+	view_update_size(view);
+	transaction_commit_dirty_client();
 }
 
 static void handle_set_title(struct wl_listener *listener, void *data) {
