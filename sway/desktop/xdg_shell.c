@@ -292,7 +292,8 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 	struct sway_xdg_shell_view *xdg_shell_view =
 		wl_container_of(listener, xdg_shell_view, commit);
 	struct sway_view *view = &xdg_shell_view->view;
-	struct wlr_xdg_surface *xdg_surface = view->wlr_xdg_toplevel->base;
+	struct wlr_xdg_toplevel *toplevel = view->wlr_xdg_toplevel;
+	struct wlr_xdg_surface *xdg_surface = toplevel->base;
 
 	if (xdg_surface->initial_commit) {
 		if (view->xdg_decoration != NULL) {
@@ -300,7 +301,7 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 		}
 		// XXX: https://github.com/swaywm/sway/issues/2176
 		wlr_xdg_surface_schedule_configure(xdg_surface);
-		wlr_xdg_toplevel_set_wm_capabilities(view->wlr_xdg_toplevel,
+		wlr_xdg_toplevel_set_wm_capabilities(toplevel,
 			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN);
 		// TODO: wlr_xdg_toplevel_set_bounds()
 		return;
@@ -310,23 +311,19 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 		return;
 	}
 
-	struct wlr_box *new_geo = &xdg_surface->geometry;
-	bool new_size = new_geo->width != view->geometry.width ||
-			new_geo->height != view->geometry.height ||
-			new_geo->x != view->geometry.x ||
-			new_geo->y != view->geometry.y;
-
-	if (new_size) {
+	struct sway_container *con = view->container;
+	bool geometry_changed = !wlr_box_equal(&xdg_surface->geometry, &view->geometry);
+	if (geometry_changed) {
 		// The client changed its surface size in this commit. For floating
 		// containers that aren't fullscreen, we resize the container to match.
 		// For tiling containers, we only recenter the surface.
-		memcpy(&view->geometry, new_geo, sizeof(struct wlr_box));
-		if (container_is_floating(view->container) &&
-				view->container->pending.fullscreen_mode == FULLSCREEN_NONE) {
+		memcpy(&view->geometry, &xdg_surface->geometry, sizeof(struct wlr_box));
+		if (container_is_floating(con) &&
+				con->pending.fullscreen_mode == FULLSCREEN_NONE) {
 			view_update_size(view);
-			// Only set the toplevel size the current container actually has a size.
-			if (view->container->current.width) {
-				wlr_xdg_toplevel_set_size(view->wlr_xdg_toplevel, view->geometry.width,
+			// Only set the toplevel size if the current container actually has a size.
+			if (con->current.width) {
+				wlr_xdg_toplevel_set_size(toplevel, view->geometry.width,
 					view->geometry.height);
 			}
 			transaction_commit_dirty_client();
@@ -335,7 +332,7 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 		view_center_and_clip_surface(view);
 	}
 
-	if (view->container->node.instruction) {
+	if (con->node.instruction) {
 		bool successful = transaction_notify_view_ready_by_serial(view,
 				xdg_surface->current.configure_serial);
 
