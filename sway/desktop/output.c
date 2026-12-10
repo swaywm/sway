@@ -617,11 +617,18 @@ static struct output_config *output_config_for_config_head(
 		oc->width = mode->width;
 		oc->height = mode->height;
 		oc->refresh_rate = mode->refresh / 1000.f;
+		oc->custom_mode = 0;
 	} else {
 		oc->width = config_head->state.custom_mode.width;
 		oc->height = config_head->state.custom_mode.height;
 		oc->refresh_rate =
 			config_head->state.custom_mode.refresh / 1000.f;
+		if (oc->width > 0 && oc->height > 0) {
+			oc->custom_mode = 1;
+		}
+	}
+	if (oc->width > 0 && oc->height > 0) {
+		oc->drm_mode.type = 0;
 	}
 	oc->x = config_head->state.x;
 	oc->y = config_head->state.y;
