@@ -318,10 +318,11 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 	if (new_size) {
 		// The client changed its surface size in this commit. For floating
-		// containers, we resize the container to match. For tiling containers,
-		// we only recenter the surface.
+		// containers that aren't fullscreen, we resize the container to match.
+		// For tiling containers, we only recenter the surface.
 		memcpy(&view->geometry, new_geo, sizeof(struct wlr_box));
-		if (container_is_floating(view->container)) {
+		if (container_is_floating(view->container) &&
+				view->container->pending.fullscreen_mode == FULLSCREEN_NONE) {
 			view_update_size(view);
 			// Only set the toplevel size the current container actually has a size.
 			if (view->container->current.width) {
