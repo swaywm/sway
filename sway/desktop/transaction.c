@@ -113,6 +113,15 @@ static void copy_workspace_state(struct sway_workspace *ws,
 	state->layout = ws->layout;
 
 	state->output = ws->output;
+	if (ws->output) {
+		state->usable_area = ws->output->usable_area;
+	} else {
+		state->usable_area = (struct wlr_box){0};
+	}
+
+	state->gaps = ws->current_gaps;
+	state->gaps_inner = ws->gaps_inner;
+
 	if (state->floating) {
 		state->floating->length = 0;
 	} else {
@@ -503,9 +512,9 @@ static int container_get_gaps(struct sway_container *con) {
 		if (layout == L_TABBED || layout == L_STACKED) {
 			return 0;
 		}
-		temp = temp->pending.parent;
+		temp = temp->current.parent;
 	}
-	return ws->gaps_inner;
+	return ws->current.gaps_inner;
 }
 
 static void arrange_fullscreen(struct wlr_scene_tree *tree,
@@ -564,7 +573,7 @@ static void arrange_workspace_floating(struct sway_workspace *ws) {
 		wlr_scene_node_set_enabled(&floater->border.tree->node, true);
 
 		arrange_container(floater, floater->current.width, floater->current.height,
-			true, ws->gaps_inner);
+			true, ws->current.gaps_inner);
 	}
 }
 
@@ -572,7 +581,7 @@ static void arrange_workspace_tiling(struct sway_workspace *ws,
 		int width, int height) {
 	arrange_children(ws->current.layout, ws->current.tiling,
 		ws->current.focused_inactive_child, ws->layers.tiling,
-		width, height, ws->gaps_inner);
+		width, height, ws->current.gaps_inner);
 }
 
 static void disable_workspace(struct sway_workspace *ws) {
@@ -627,8 +636,8 @@ static void arrange_output(struct sway_output *output, int width, int height) {
 				arrange_fullscreen(child->layers.fullscreen, fs, child,
 					width, height);
 			} else {
-				struct wlr_box *area = &output->usable_area;
-				struct side_gaps *gaps = &child->current_gaps;
+				struct wlr_box *area = &child->current.usable_area;
+				struct side_gaps *gaps = &child->current.gaps;
 
 				wlr_scene_node_set_position(&child->layers.tiling->node,
 					gaps->left + area->x, gaps->top + area->y);
