@@ -274,41 +274,49 @@ static void container_move_to_container(struct sway_container *container,
 	}
 }
 
-static bool container_move_to_next_output(struct sway_container *container,
-		struct sway_output *output, enum wlr_direction move_dir) {
+static struct sway_workspace *container_move_to_next_output(
+		struct sway_container *container, struct sway_output *output,
+		enum wlr_direction move_dir) {
 	struct sway_output *next_output =
 		output_get_in_direction(output, move_dir);
 	if (next_output) {
 		struct sway_workspace *ws = output_get_active_workspace(next_output);
 		if (!sway_assert(ws, "Expected output to have a workspace")) {
-			return false;
+			return NULL;
 		}
 		switch (container->pending.fullscreen_mode) {
 		case FULLSCREEN_NONE:
 			container_move_to_workspace_from_direction(container, ws, move_dir);
-			return true;
+			return ws;
 		case FULLSCREEN_WORKSPACE:
 			container_move_to_workspace(container, ws);
-			return true;
+			return ws;
 		case FULLSCREEN_GLOBAL:
-			return false;
+			return NULL;
 		}
 	}
-	return false;
+	return NULL;
 }
 
-// Returns true if moved
-static bool container_move_in_direction(struct sway_container *container,
-		enum wlr_direction move_dir) {
+// Returns the workspace the container was moved to, or `NULL` if it
+// didn't move. The move can destroy the container itself, e.g. when
+// `workspace_squash` removes it as part of a redundant split pair, or
+// when `container_move_to_workspace` replaces a split moved to an empty
+// workspace with its children. `container_begin_destroy` only frees it
+// later, so callers can still use the container, but not its workspace.
+static struct sway_workspace *container_move_in_direction(
+		struct sway_container *container, enum wlr_direction move_dir) {
+	struct sway_workspace *workspace = container->pending.workspace;
+
 	// If moving a fullscreen view, only consider outputs
 	switch (container->pending.fullscreen_mode) {
 	case FULLSCREEN_NONE:
 		break;
 	case FULLSCREEN_WORKSPACE:
 		return container_move_to_next_output(container,
-				container->pending.workspace->output, move_dir);
+				workspace->output, move_dir);
 	case FULLSCREEN_GLOBAL:
-		return false;
+		return NULL;
 	}
 
 	int offs =
@@ -326,7 +334,7 @@ static bool container_move_in_direction(struct sway_container *container,
 		// Don't allow containers to move out of their
 		// fullscreen or floating parent
 		if (current->pending.fullscreen_mode || container_is_floating(current)) {
-			return false;
+			return NULL;
 		}
 
 		enum sway_container_layout parent_layout = container_parent_layout(current);
@@ -363,7 +371,7 @@ static bool container_move_in_direction(struct sway_container *container,
 				// Container will swap with or descend into its neighbor
 				container_move_to_container_from_direction(container,
 						target, move_dir);
-				return true;
+				return workspace;
 			} else if (!container->pending.parent) {
 				// Container is at workspace level so we move it to the
 				// next workspace if possible
@@ -384,7 +392,7 @@ static bool container_move_in_direction(struct sway_container *container,
 		// Container will move in with its cousin
 		container_move_to_container_from_direction(container,
 				target, move_dir);
-		return true;
+		return workspace;
 	} else if (!wrapped && !container->pending.parent->pending.parent &&
 			container->pending.parent->pending.children->length == 1) {
 		// Treat singleton children as if they are at workspace level like i3
@@ -410,7 +418,7 @@ static bool container_move_in_direction(struct sway_container *container,
 			container_reap_empty(old_parent);
 		}
 		workspace_squash(container->pending.workspace);
-		return true;
+		return workspace;
 	}
 }
 
@@ -725,7 +733,9 @@ static struct cmd_results *cmd_move_in_direction(
 	struct sway_workspace *old_ws = container->pending.workspace;
 	struct sway_container *old_parent = container->pending.parent;
 
-	if (!container_move_in_direction(container, direction)) {
+	struct sway_workspace *new_ws =
+		container_move_in_direction(container, direction);
+	if (!new_ws) {
 		// Container didn't move
 		return cmd_results_new(CMD_SUCCESS, NULL);
 	}
@@ -736,8 +746,6 @@ static struct cmd_results *cmd_move_in_direction(
 	} else if (old_ws) {
 		workspace_consider_destroy(old_ws);
 	}
-
-	struct sway_workspace *new_ws = container->pending.workspace;
 
 	if (root->fullscreen_global) {
 		arrange_root();
