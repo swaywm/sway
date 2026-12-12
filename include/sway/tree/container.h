@@ -210,6 +210,14 @@ void container_set_resizing(struct sway_container *con, bool resizing);
 
 void container_set_floating(struct sway_container *container, bool enable);
 
+/**
+ * Get the size of the borders around the content of a floating view: the
+ * width of its side and bottom borders, and the height of its title bar or
+ * top border.
+ */
+void container_get_floating_borders(struct sway_container *con,
+		int *border_width, int *top);
+
 void container_set_geometry_from_content(struct sway_container *con);
 
 /**
