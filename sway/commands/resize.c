@@ -192,16 +192,22 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 	int min_width, max_width, min_height, max_height;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	if (con->pending.width + grow_width < min_width) {
-		grow_width = min_width - con->pending.width;
-	} else if (con->pending.width + grow_width > max_width) {
-		grow_width = max_width - con->pending.width;
+	int border, top;
+	container_get_floating_borders(con, &border, &top);
+	double border_width = border * 2;
+	double border_height = top + border;
+	if (con->pending.width + grow_width < min_width + border_width) {
+		grow_width = min_width + border_width - con->pending.width;
+	} else if (con->pending.width + grow_width > max_width + border_width) {
+		grow_width = max_width + border_width - con->pending.width;
 	}
-	if (con->pending.height + grow_height < min_height) {
-		grow_height = min_height - con->pending.height;
-	} else if (con->pending.height + grow_height > max_height) {
-		grow_height = max_height - con->pending.height;
+
+	if (con->pending.height + grow_height < min_height + border_height) {
+		grow_height = min_height + border_height - con->pending.height;
+	} else if (con->pending.height + grow_height > max_height + border_height) {
+		grow_height = max_height + border_height - con->pending.height;
 	}
+
 	int grow_x = 0, grow_y = 0;
 
 	if (axis == AXIS_HORIZONTAL) {
@@ -343,6 +349,10 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 	int min_width, max_width, min_height, max_height, grow_width = 0, grow_height = 0;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
+	int border, top;
+	container_get_floating_borders(con, &border, &top);
+	double border_width = border * 2;
+	double border_height = top + border;
 
 	if (width->amount) {
 		switch (width->unit) {
@@ -357,7 +367,8 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			// Falls through
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
-			width->amount = fmax(min_width, fmin(width->amount, max_width));
+			width->amount = fmax(min_width + border_width,
+					fmin(width->amount, max_width + border_width));
 			grow_width = width->amount - con->pending.width;
 			con->pending.x -= grow_width / 2;
 			con->pending.width = width->amount;
@@ -381,7 +392,8 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			// Falls through
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
-			height->amount = fmax(min_height, fmin(height->amount, max_height));
+			height->amount = fmax(min_height + border_height,
+					fmin(height->amount, max_height + border_height));
 			grow_height = height->amount - con->pending.height;
 			con->pending.y -= grow_height / 2;
 			con->pending.height = height->amount;
