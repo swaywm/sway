@@ -678,20 +678,13 @@ struct sway_workspace *workspace_next(struct sway_workspace *workspace) {
 }
 
 /**
- * Get the previous or next workspace on the specified output. Wraps around at
+ * Get the previous or next workspace on the workspace's output. Wraps around at
  * the end and beginning.  If next is false, the previous workspace is returned,
  * otherwise the next one is returned.
  */
 static struct sway_workspace *workspace_output_prev_next_impl(
-		struct sway_output *output, int dir) {
-	struct sway_seat *seat = input_manager_current_seat();
-	struct sway_workspace *workspace = seat_get_focused_workspace(seat);
-	if (!workspace) {
-		sway_log(SWAY_DEBUG,
-				"No focused workspace to base prev/next on output off of");
-		return NULL;
-	}
-
+		struct sway_workspace *workspace, int dir) {
+	struct sway_output *output = workspace->output;
 	int index = list_find(output->workspaces, workspace);
 	size_t new_index = wrap(index + dir, output->workspaces->length);
 	return output->workspaces->items[new_index];
@@ -699,11 +692,11 @@ static struct sway_workspace *workspace_output_prev_next_impl(
 
 
 struct sway_workspace *workspace_output_next(struct sway_workspace *current) {
-	return workspace_output_prev_next_impl(current->output, 1);
+	return workspace_output_prev_next_impl(current, 1);
 }
 
 struct sway_workspace *workspace_output_prev(struct sway_workspace *current) {
-	return workspace_output_prev_next_impl(current->output, -1);
+	return workspace_output_prev_next_impl(current, -1);
 }
 
 struct sway_workspace *workspace_auto_back_and_forth(
