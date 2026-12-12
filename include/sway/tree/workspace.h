@@ -100,6 +100,8 @@ void workspace_output_add_priority(struct sway_workspace *workspace,
 struct sway_output *workspace_output_get_highest_available(
 		struct sway_workspace *ws);
 
+bool workspace_has_urgent_view(struct sway_workspace *workspace);
+
 void workspace_detect_urgent(struct sway_workspace *workspace);
 
 void workspace_for_each_container(struct sway_workspace *ws,
