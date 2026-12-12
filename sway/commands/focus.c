@@ -233,10 +233,6 @@ static struct sway_node *node_get_in_direction_floating(
 	double furthest_distance = 1;
 	struct sway_container *furthest_con = NULL;
 
-	if (!con->pending.workspace) {
-		return NULL;
-	}
-
 	for (int i = 0; i < con->pending.workspace->floating->length; i++) {
 		struct sway_container *floater = con->pending.workspace->floating->items[i];
 		if (floater == con) {
@@ -272,7 +268,7 @@ static struct sway_node *node_get_in_direction_floating(
 
 static struct cmd_results *focus_mode(struct sway_workspace *ws,
 		struct sway_seat *seat, bool floating) {
-	if (!ws) {
+	if (!ws || ws == root->scratch_ws) {
 		return cmd_results_new(CMD_FAILURE,
 				"Target container is not in a workspace");
 	}
@@ -470,6 +466,14 @@ struct cmd_results *cmd_focus(int argc, char **argv) {
 	if (!sway_assert(container, "Expected container to be non null")) {
 		return cmd_results_new(CMD_FAILURE, "");
 	}
+	// Hidden containers only have hidden neighbours, unless shown in
+	// global fullscreen.
+	struct sway_container *fs = root->fullscreen_global;
+	if (container_is_scratchpad_hidden_or_child(container) && (!fs ||
+			(container != fs && !container_has_ancestor(container, fs)))) {
+		return cmd_results_new(CMD_SUCCESS, NULL);
+	}
+
 	struct sway_node *next_focus = NULL;
 	if (container_is_floating(container) &&
 			container->pending.fullscreen_mode == FULLSCREEN_NONE) {

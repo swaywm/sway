@@ -62,6 +62,11 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 			char *name;
 			if (req->create_workspace.name) {
+				if (workspace_name_is_internal(req->create_workspace.name)) {
+					sway_log(SWAY_ERROR, "Refusing to create internal workspace.");
+					break;
+				}
+
 				if (workspace_by_name(req->create_workspace.name)) {
 					sway_log(SWAY_ERROR, "Refusing to create workspace with duplicate name.");
 					break; // Already exists.
@@ -164,11 +169,9 @@ struct sway_output *workspace_get_initial_output(const char *name) {
 	}
 	// Otherwise try to put it on the focused output
 	struct sway_seat *seat = input_manager_current_seat();
-	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
-	if (focus && focus->type == N_WORKSPACE) {
-		return focus->sway_workspace->output;
-	} else if (focus && focus->type == N_CONTAINER) {
-		return focus->sway_container->pending.workspace->output;
+	struct sway_workspace *focus_ws = seat_get_focused_workspace(seat);
+	if (focus_ws) {
+		return focus_ws->output;
 	}
 	// Fallback to the first output or the headless output
 	return root->outputs->length ? root->outputs->items[0] : root->fallback_output;
@@ -353,6 +356,10 @@ static bool workspace_valid_on_output(const char *output_name,
 	return false;
 }
 
+bool workspace_name_is_internal(const char *name) {
+	return has_prefix(name, "__");
+}
+
 static void workspace_name_from_binding(const struct sway_binding * binding,
 		const char* output_name, int *min_order, char **earliest_name) {
 	char *cmdlist = strdup(binding->command);
@@ -406,8 +413,9 @@ static void workspace_name_from_binding(const struct sway_binding * binding,
 			}
 		}
 
-		// Make sure that the workspace doesn't already exist
-		if (workspace_by_name(_target)) {
+		// Skip internal names and workspaces that already exist.
+		if (workspace_name_is_internal(_target) ||
+				workspace_by_name(_target)) {
 			free(_target);
 			free(dup);
 			return;
@@ -458,7 +466,8 @@ char *workspace_next_name(const char *output_name) {
 	for (int i = 0; i < config->workspace_configs->length; ++i) {
 		// Unlike with bindings, this does not guarantee order
 		const struct workspace_config *wsc = config->workspace_configs->items[i];
-		if (workspace_by_name(wsc->workspace)) {
+		if (workspace_name_is_internal(wsc->workspace) ||
+				workspace_by_name(wsc->workspace)) {
 			continue;
 		}
 		bool found = false;
@@ -709,13 +718,7 @@ struct sway_workspace *workspace_output_prev(struct sway_workspace *current) {
 struct sway_workspace *workspace_auto_back_and_forth(
 		struct sway_workspace *workspace) {
 	struct sway_seat *seat = input_manager_current_seat();
-	struct sway_workspace *active_ws = NULL;
-	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
-	if (focus && focus->type == N_WORKSPACE) {
-		active_ws = focus->sway_workspace;
-	} else if (focus && focus->type == N_CONTAINER) {
-		active_ws = focus->sway_container->pending.workspace;
-	}
+	struct sway_workspace *active_ws = seat_get_focused_workspace(seat);
 
 	if (config->auto_back_and_forth && active_ws && active_ws == workspace &&
 			seat->prev_workspace_name) {
@@ -743,7 +746,7 @@ bool workspace_switch(struct sway_workspace *workspace) {
 }
 
 bool workspace_is_visible(struct sway_workspace *ws) {
-	if (ws->node.destroying) {
+	if (ws->node.destroying || ws == root->scratch_ws) {
 		return false;
 	}
 	return output_get_active_workspace(ws->output) == ws;
@@ -823,6 +826,11 @@ static bool find_urgent_iterator(struct sway_container *con, void *data) {
 }
 
 void workspace_detect_urgent(struct sway_workspace *workspace) {
+	if (workspace == root->scratch_ws) {
+		// `__i3_scratch` is internal, so its urgency is never reported.
+		return;
+	}
+
 	bool new_urgent = (bool)workspace_find_container(workspace,
 			find_urgent_iterator, NULL);
 
@@ -852,10 +860,6 @@ void workspace_for_each_container(struct sway_workspace *ws,
 struct sway_container *workspace_find_container(struct sway_workspace *ws,
 		bool (*test)(struct sway_container *con, void *data), void *data) {
 	struct sway_container *result = NULL;
-    if (ws == NULL){
-        sway_log(SWAY_ERROR, "Cannot find container with no workspace.");
-        return NULL;
-    }
 
 	// Tiling
 	for (int i = 0; i < ws->tiling->length; ++i) {

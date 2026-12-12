@@ -269,6 +269,11 @@ void arrange_workspace(struct sway_workspace *workspace) {
 		// Happens when there are no outputs connected
 		return;
 	}
+	if (workspace == root->scratch_ws) {
+		// Hidden containers are laid out when shown.
+		return;
+	}
+
 	struct sway_output *output = workspace->output;
 	struct wlr_box *area = &output->usable_area;
 	sway_log(SWAY_DEBUG, "Usable area for ws: %dx%d@%d,%d",

@@ -94,7 +94,8 @@ static bool is_parallel(enum sway_container_layout layout,
  * Ensures all seats focus the fullscreen container if needed.
  */
 static void workspace_focus_fullscreen(struct sway_workspace *workspace) {
-	if (!workspace->fullscreen) {
+	// The global fullscreen container keeps the focus.
+	if (!workspace->fullscreen || root->fullscreen_global) {
 		return;
 	}
 	struct sway_seat *seat;
@@ -349,8 +350,7 @@ static bool container_move_in_direction(struct sway_container *container,
 			continue;
 		}
 
-		// Only scratchpad hidden containers don't have siblings
-		// so siblings != NULL here
+		// A tiled container always has siblings.
 		siblings = container_get_siblings(current);
 		index = list_find(siblings, current);
 		desired = index + offs;
@@ -480,6 +480,14 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 				ws = workspace_by_number(ws_name);
 			} else {
 				ws_name = join_args(argv + 1, argc - 1);
+				if (workspace_name_is_internal(ws_name)) {
+					error = cmd_results_new(CMD_FAILURE,
+							"You cannot move containers to sway-internal "
+							"workspaces ('%s')", ws_name);
+					free(ws_name);
+					return error;
+				}
+
 				ws = workspace_by_name(ws_name);
 			}
 
@@ -534,7 +542,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	}
 
 	if (destination->type == N_CONTAINER &&
-			container_is_scratchpad_hidden(destination->sway_container)) {
+			container_is_scratchpad_hidden_or_child(
+				destination->sway_container)) {
 		return cmd_move_to_scratchpad();
 	}
 
@@ -554,8 +563,7 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	struct sway_node *focus = seat_get_focus(seat);
 
 	// move container
-	if (container_is_scratchpad_hidden_or_child(container)) {
-		container_detach(container);
+	if (container_is_scratchpad_hidden(container)) {
 		root_scratchpad_show(container);
 	}
 	switch (destination->type) {
@@ -644,6 +652,10 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	struct sway_workspace *workspace = config->handler_context.workspace;
 	if (!workspace) {
 		return cmd_results_new(CMD_FAILURE, "No workspace to move");
+	}
+	if (workspace == root->scratch_ws) {
+		return cmd_results_new(CMD_FAILURE,
+				"Can't move the sway-internal workspace");
 	}
 
 	struct sway_output *old_output = workspace->output;
@@ -805,6 +817,16 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID, "%s", expected_position_syntax);
 	}
 
+	struct sway_workspace *ws = container->pending.workspace;
+	if (ws == root->scratch_ws) {
+		// Place a hidden container relative to the workspace it will be
+		// shown on.
+		ws = seat_get_focused_workspace(config->handler_context.seat);
+		if (!ws) {
+			return cmd_results_new(CMD_FAILURE, "No focused workspace");
+		}
+	}
+
 	bool absolute = false;
 	if (strcmp(argv[0], "absolute") == 0) {
 		absolute = true;
@@ -833,11 +855,6 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 			lx = root->x + (root->width - container->pending.width) / 2;
 			ly = root->y + (root->height - container->pending.height) / 2;
 		} else {
-			struct sway_workspace *ws = container->pending.workspace;
-			if (!ws) {
-				struct sway_seat *seat = config->handler_context.seat;
-				ws = seat_get_focused_workspace(seat);
-			}
 			lx = ws->x + (ws->width - container->pending.width) / 2;
 			ly = ws->y + (ws->height - container->pending.height) / 2;
 		}
@@ -872,12 +889,6 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 	}
 	if (ly.unit == MOVEMENT_UNIT_INVALID) {
 		return cmd_results_new(CMD_INVALID, "Invalid y position specified");
-	}
-
-	struct sway_workspace *ws = container->pending.workspace;
-	if (!ws) {
-		struct sway_seat *seat = config->handler_context.seat;
-		ws = seat_get_focused_workspace(seat);
 	}
 
 	switch (lx.unit) {
@@ -960,7 +971,7 @@ static struct cmd_results *cmd_move_to_scratchpad(void) {
 
 	if (!con->scratchpad) {
 		root_scratchpad_add_container(con, NULL);
-	} else if (con->pending.workspace) {
+	} else {
 		root_scratchpad_hide(con);
 	}
 	return cmd_results_new(CMD_SUCCESS, NULL);

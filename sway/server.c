@@ -726,6 +726,11 @@ bool server_init(struct sway_server *server) {
 		return false;
 	}
 
+	struct wlr_output *scratch_wlr_output =
+			wlr_headless_add_output(server->headless_backend, 800, 600);
+	wlr_output_set_name(scratch_wlr_output, "__i3");
+	root_create_scratch(scratch_wlr_output);
+
 	server->input = input_manager_create(server);
 	if (!server->input) {
 		sway_log(SWAY_ERROR, "Failed to create input manager");

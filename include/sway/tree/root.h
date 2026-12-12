@@ -67,6 +67,11 @@ struct sway_root {
 	// For when there's no connected outputs
 	struct sway_output *fallback_output;
 
+	// The internal `__i3` output and its `__i3_scratch` workspace, which
+	// holds hidden scratchpad containers. The output is never enabled.
+	struct sway_output *scratch_output;
+	struct sway_workspace *scratch_ws;
+
 	struct sway_container *fullscreen_global;
 
 	struct {
@@ -101,6 +106,12 @@ void root_scratchpad_show(struct sway_container *con);
  * Hide a single scratchpad container.
  */
 void root_scratchpad_hide(struct sway_container *con);
+
+/**
+ * Create the internal `__i3` output and its `__i3_scratch` workspace.
+ * Must be called once at startup.
+ */
+void root_create_scratch(struct wlr_output *wlr_output);
 
 void root_for_each_workspace(void (*f)(struct sway_workspace *ws, void *data),
 		void *data);
