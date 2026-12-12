@@ -1004,9 +1004,8 @@ struct cmd_results *cmd_move(int argc, char **argv) {
 	}
 
 	bool no_auto_back_and_forth = false;
-	if (strcasecmp(argv[0], "--no-auto-back-and-forth") == 0) {
+	if (maybe_consume_flag(&argc, &argv, "--no-auto-back-and-forth")) {
 		no_auto_back_and_forth = true;
-		--argc; ++argv;
 	}
 
 	if (argc > 0 && (strcasecmp(argv[0], "window") == 0 ||

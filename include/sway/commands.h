@@ -47,6 +47,14 @@ enum expected_args {
 struct cmd_results *checkarg(int argc, const char *name,
 		enum expected_args type, int val);
 
+// Consumes `flag` if it is the next argument.
+bool maybe_consume_flag(int *argc, char ***argv, const char *flag);
+
+// Consumes `flag=<value>` if it is the next argument, and points `value` at
+// `<value>`.
+bool maybe_consume_flag_arg(int *argc, char ***argv, const char *flag,
+		const char **value);
+
 const struct cmd_handler *find_handler(const char *line,
 		const struct cmd_handler *cmd_handlers, size_t handlers_size);
 
