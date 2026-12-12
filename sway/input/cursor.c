@@ -92,6 +92,14 @@ struct sway_node *node_at_coords(
 				}
 			}
 
+			// The scene shows a container that left the tree until the
+			// transaction is applied. It has no `pending.workspace`, so
+			// there is nothing to act on.
+			if (con && !container_is_in_tree(con)) {
+				*surface = NULL;
+				return NULL;
+			}
+
 			if (con && (!con->view || con->view->surface)) {
 				return &con->node;
 			}
