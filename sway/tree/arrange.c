@@ -346,6 +346,15 @@ void arrange_root(void) {
 	root->width = layout_box.width;
 	root->height = layout_box.height;
 
+	// Arrange the outputs even while `root->fullscreen_global` hides them, so
+	// that changes to their workspaces' pending state, such as a cleared
+	// `fullscreen`, are committed. `root->fullscreen_global` is arranged
+	// last, replacing the geometry that its workspace gave it.
+	for (int i = 0; i < root->outputs->length; ++i) {
+		struct sway_output *output = root->outputs->items[i];
+		arrange_output(output);
+	}
+
 	if (root->fullscreen_global) {
 		struct sway_container *fs = root->fullscreen_global;
 		fs->pending.x = root->x;
@@ -353,11 +362,6 @@ void arrange_root(void) {
 		fs->pending.width = root->width;
 		fs->pending.height = root->height;
 		arrange_container(fs);
-	} else {
-		for (int i = 0; i < root->outputs->length; ++i) {
-			struct sway_output *output = root->outputs->items[i];
-			arrange_output(output);
-		}
 	}
 }
 
