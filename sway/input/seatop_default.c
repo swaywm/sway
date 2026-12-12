@@ -382,7 +382,7 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 	// Handle clicking a layer surface and its popups/subsurfaces
 	struct wlr_layer_surface_v1 *layer = NULL;
 	if ((layer = toplevel_layer_surface_from_surface(surface))) {
-		if (layer->current.keyboard_interactive) {
+		if (layer_surface_accepts_focus(layer)) {
 			seat_set_focus_layer(seat, layer);
 			transaction_commit_dirty();
 		}
@@ -556,7 +556,7 @@ static void check_focus_follows_mouse(struct sway_seat *seat,
 		// Focus topmost layer surface
 		struct wlr_layer_surface_v1 *layer = NULL;
 		if ((layer = toplevel_layer_surface_from_surface(surface)) &&
-				layer->current.keyboard_interactive) {
+				layer_surface_accepts_focus(layer)) {
 			seat_set_focus_layer(seat, layer);
 			transaction_commit_dirty();
 			return;
