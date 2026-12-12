@@ -101,6 +101,11 @@ typedef void (*sway_surface_iterator_func_t)(struct sway_output *output,
 	struct sway_view *view, struct wlr_surface *surface, struct wlr_box *box,
 	void *user_data);
 
+/**
+ * Returns whether name_or_id designates the output: "*", the output's name
+ * or identifier, "primary" for the primary output, or "nonprimary" for the
+ * first non-primary output (see output_get_nonprimary).
+ */
 bool output_match_name_or_id(struct sway_output *output,
 	const char *name_or_id);
 
@@ -114,7 +119,43 @@ void output_sort_workspaces(struct sway_output *output);
 
 void output_enable(struct sway_output *output);
 
+/**
+ * Creates the initial workspace of an enabled output that has none.
+ */
+void output_ensure_workspace(struct sway_output *output);
+
 void output_disable(struct sway_output *output);
+
+/**
+ * Returns the output designated as primary by the output configuration, if
+ * it is enabled.
+ */
+struct sway_output *output_get_primary(void);
+
+bool output_is_primary(struct sway_output *output);
+
+/**
+ * Returns a new list of the enabled outputs other than the primary one,
+ * ordered left to right, then top to bottom. Free it with list_free.
+ */
+list_t *output_get_nonprimary(void);
+
+struct sway_output *output_get_first_nonprimary(void);
+
+typedef struct sway_output *(*output_list_resolve_func_t)(const char *name,
+		void *data);
+
+/**
+ * Picks the target of a command naming several outputs, as i3 does. Each
+ * name is resolved with the given function, except "nonprimary", which
+ * stands for every non-primary output in the order of
+ * output_get_nonprimary. Names that resolve to nothing are skipped. If the
+ * current output is in the resulting list, the output following it is
+ * returned, wrapping around; otherwise the first one. Returns NULL if the
+ * list is empty.
+ */
+struct sway_output *output_list_find_next(struct sway_output *current,
+		int argc, char **argv, output_list_resolve_func_t resolve, void *data);
 
 struct sway_workspace *output_get_active_workspace(struct sway_output *output);
 
