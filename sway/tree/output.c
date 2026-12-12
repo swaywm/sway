@@ -186,11 +186,7 @@ void output_enable(struct sway_output *output) {
 }
 
 static void evacuate_sticky(struct sway_workspace *old_ws,
-		struct sway_output *new_output) {
-	struct sway_workspace *new_ws = output_get_active_workspace(new_output);
-	if (!sway_assert(new_ws, "New output does not have a workspace")) {
-		return;
-	}
+		struct sway_workspace *new_ws) {
 	while(old_ws->floating->length) {
 		struct sway_container *sticky = old_ws->floating->items[0];
 		container_detach(sticky);
@@ -233,7 +229,7 @@ static void output_evacuate(struct sway_output *output) {
 			// not have one), move all sticky containers to it
 			if (new_output_ws &&
 					workspace_num_sticky_containers(workspace) > 0) {
-				evacuate_sticky(workspace, new_output);
+				evacuate_sticky(workspace, new_output_ws);
 			}
 
 			if (workspace_num_sticky_containers(workspace) == 0) {
