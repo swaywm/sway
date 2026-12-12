@@ -481,10 +481,6 @@ static bool output_config_is_disabling(struct output_config *oc) {
 
 static void queue_output_config(struct output_config *oc,
 		struct sway_output *output, struct wlr_output_state *pending) {
-	if (output == root->fallback_output) {
-		return;
-	}
-
 	struct wlr_output *wlr_output = output->wlr_output;
 
 	if (output_config_is_disabling(oc)) {
@@ -633,10 +629,6 @@ static struct wlr_color_transform *get_color_profile(struct wlr_output *output,
 
 static bool finalize_output_config(struct output_config *oc, struct sway_output *output,
 		const struct wlr_output_state *applied, const struct config_output_state *config_applied) {
-	if (output == root->fallback_output) {
-		return false;
-	}
-
 	struct wlr_output *wlr_output = output->wlr_output;
 	if (oc && !oc->enabled) {
 		sway_log(SWAY_DEBUG, "Disabling output %s", oc->name);
@@ -1132,11 +1124,6 @@ bool apply_output_configs(struct output_config **ocs, size_t ocs_len,
 	int config_idx = 0;
 	struct sway_output *sway_output;
 	wl_list_for_each(sway_output, &root->all_outputs, link) {
-		if (sway_output == root->fallback_output) {
-			configs_len--;
-			continue;
-		}
-
 		struct matched_output_config *config = &configs[config_idx++];
 		config->output = sway_output;
 		config->config = find_output_config_from_list(ocs, ocs_len, sway_output);

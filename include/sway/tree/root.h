@@ -54,7 +54,7 @@ struct sway_root {
 		struct wlr_scene_tree *session_lock;
 	} layers;
 
-	// Includes disabled outputs
+	// Includes disabled outputs, but not the fallback output
 	struct wl_list all_outputs; // sway_output::link
 
 	double x, y;
