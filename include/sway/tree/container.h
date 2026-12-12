@@ -109,11 +109,10 @@ struct sway_container {
 	// directly; it'll also check that the container is floating.
 	bool is_sticky;
 
-	// For C_ROOT, this has no meaning
-	// For other types, this is the position in layout coordinates
-	// Includes borders
-	double saved_x, saved_y;
-	double saved_width, saved_height;
+	// A floating container's own geometry, including borders, in layout
+	// coordinates. Arranging places the container there unless it is
+	// fullscreen.
+	struct wlr_fbox floating_box;
 
 	// Used when the view changes to CSD unexpectedly. This will be a non-B_CSD
 	// border which we use to restore when the view returns to SSD.
@@ -213,12 +212,31 @@ void container_set_floating(struct sway_container *container, bool enable);
 void container_set_geometry_from_content(struct sway_container *con);
 
 /**
+ * Resize a floating container around content of the given size, keeping its
+ * position.
+ */
+void container_floating_set_content_size(struct sway_container *con,
+		double width, double height);
+
+/**
+ * Set a floating container's own geometry and arrange the container.
+ */
+void container_floating_set_box(struct sway_container *con,
+		const struct wlr_fbox *box);
+
+/**
  * Determine if the given container is itself floating.
  * This will return false for any descendants of a floating container.
  *
  * Uses pending container state.
  */
 bool container_is_floating(struct sway_container *container);
+
+/**
+ * Determine if the given container is floating and not fullscreen, so that
+ * it is shown at its floating geometry.
+ */
+bool container_is_floating_windowed(struct sway_container *container);
 
 /**
  * Get a container's box in layout coordinates.

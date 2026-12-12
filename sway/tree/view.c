@@ -348,11 +348,6 @@ static bool gaps_to_edge(struct sway_view *view) {
 void view_autoconfigure(struct sway_view *view) {
 	struct sway_container *con = view->container;
 	struct sway_workspace *ws = con->pending.workspace;
-
-	if (container_is_scratchpad_hidden(con) &&
-			con->pending.fullscreen_mode != FULLSCREEN_GLOBAL) {
-		return;
-	}
 	struct sway_output *output = ws ? ws->output : NULL;
 
 	if (output && con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
@@ -1019,10 +1014,8 @@ void view_unmap(struct sway_view *view) {
 }
 
 void view_update_size(struct sway_view *view) {
-	struct sway_container *con = view->container;
-	con->pending.content_width = view->geometry.width;
-	con->pending.content_height = view->geometry.height;
-	container_set_geometry_from_content(con);
+	container_floating_set_content_size(view->container,
+		view->geometry.width, view->geometry.height);
 }
 
 void view_center_and_clip_surface(struct sway_view *view) {

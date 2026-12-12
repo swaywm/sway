@@ -834,38 +834,72 @@ void floating_fix_coordinates(struct sway_container *con, struct wlr_box *old, s
 		// Fall back to centering on the workspace.
 		container_floating_move_to_center(con);
 	} else {
-		double rel_x = con->pending.x - old->x + (con->pending.width / 2);
-		double rel_y = con->pending.y - old->y + (con->pending.height / 2);
+		struct wlr_fbox box = con->floating_box;
+		double rel_x = box.x - old->x + (box.width / 2);
+		double rel_y = box.y - old->y + (box.height / 2);
 
-		con->pending.x = new->x + (rel_x * new->width) / old->width - (con->pending.width / 2);
-		con->pending.y = new->y + (rel_y * new->height) / old->height - (con->pending.height / 2);
+		box.x = new->x + (rel_x * new->width) / old->width - (box.width / 2);
+		box.y = new->y + (rel_y * new->height) / old->height - (box.height / 2);
+		container_floating_set_box(con, &box);
 
-		sway_log(SWAY_DEBUG, "Transformed container %p to coords (%f, %f)", con, con->pending.x, con->pending.y);
+		sway_log(SWAY_DEBUG, "Transformed container %p to coords (%f, %f)", con, box.x, box.y);
 	}
 }
 
-static void floating_natural_resize(struct sway_container *con) {
+/**
+ * Get the geometry of a floating container around a content box.
+ */
+static struct wlr_fbox floating_box_from_content(struct sway_container *con,
+		double x, double y, double width, double height) {
+	size_t border_width = 0;
+	size_t top = 0;
+	if (con->view && con->pending.border != B_CSD) {
+		border_width = con->pending.border_thickness *
+			(con->pending.border != B_NONE);
+		top = con->pending.border == B_NORMAL ?
+			container_titlebar_height() : border_width;
+	}
+
+	return (struct wlr_fbox){
+		.x = x - border_width,
+		.y = y - top,
+		.width = width + border_width * 2,
+		.height = top + height + border_width,
+	};
+}
+
+void container_floating_set_content_size(struct sway_container *con,
+		double width, double height) {
+	struct wlr_fbox box = floating_box_from_content(con, 0, 0, width, height);
+	box.x = con->floating_box.x;
+	box.y = con->floating_box.y;
+	container_floating_set_box(con, &box);
+}
+
+static void floating_natural_size(struct sway_container *con,
+		double *width, double *height) {
 	int min_width, max_width, min_height, max_height;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	if (!con->view) {
-		con->pending.width = fmax(min_width, fmin(con->pending.width, max_width));
-		con->pending.height = fmax(min_height, fmin(con->pending.height, max_height));
-	} else {
-		struct sway_view *view = con->view;
-		con->pending.content_width =
-			fmax(min_width, fmin(view->natural_width, max_width));
-		con->pending.content_height =
-			fmax(min_height, fmin(view->natural_height, max_height));
-		container_set_geometry_from_content(con);
+	double natural_width = con->floating_box.width;
+	double natural_height = con->floating_box.height;
+	if (con->view) {
+		natural_width = con->view->natural_width;
+		natural_height = con->view->natural_height;
 	}
+
+	*width = fmax(min_width, fmin(natural_width, max_width));
+	*height = fmax(min_height, fmin(natural_height, max_height));
 }
 
 void container_floating_resize_and_center(struct sway_container *con) {
+	double width, height;
+	floating_natural_size(con, &width, &height);
+
 	struct sway_workspace *ws = con->pending.workspace;
 	if (!ws) {
 		// On scratchpad, just resize
-		floating_natural_resize(con);
+		container_floating_set_content_size(con, width, height);
 		return;
 	}
 
@@ -873,38 +907,21 @@ void container_floating_resize_and_center(struct sway_container *con) {
 	wlr_output_layout_get_box(root->output_layout, ws->output->wlr_output, &ob);
 	if (wlr_box_empty(&ob)) {
 		// On NOOP output. Will be called again when moved to an output
-		con->pending.x = 0;
-		con->pending.y = 0;
-		con->pending.width = 0;
-		con->pending.height = 0;
+		container_floating_set_box(con, &(struct wlr_fbox){0});
 		return;
 	}
 
-	floating_natural_resize(con);
-	if (!con->view) {
-		if (con->pending.width > ws->width || con->pending.height > ws->height) {
-			con->pending.x = ob.x + (ob.width - con->pending.width) / 2;
-			con->pending.y = ob.y + (ob.height - con->pending.height) / 2;
-		} else {
-			con->pending.x = ws->x + (ws->width - con->pending.width) / 2;
-			con->pending.y = ws->y + (ws->height - con->pending.height) / 2;
-		}
+	double x, y;
+	if (width > ws->width || height > ws->height) {
+		x = ob.x + (ob.width - width) / 2;
+		y = ob.y + (ob.height - height) / 2;
 	} else {
-		if (con->pending.content_width > ws->width
-				|| con->pending.content_height > ws->height) {
-			con->pending.content_x = ob.x + (ob.width - con->pending.content_width) / 2;
-			con->pending.content_y = ob.y + (ob.height - con->pending.content_height) / 2;
-		} else {
-			con->pending.content_x = ws->x + (ws->width - con->pending.content_width) / 2;
-			con->pending.content_y = ws->y + (ws->height - con->pending.content_height) / 2;
-		}
-
-		// If the view's border is B_NONE then these properties are ignored.
-		con->pending.border_top = con->pending.border_bottom = true;
-		con->pending.border_left = con->pending.border_right = true;
-
-		container_set_geometry_from_content(con);
+		x = ws->x + (ws->width - width) / 2;
+		y = ws->y + (ws->height - height) / 2;
 	}
+
+	struct wlr_fbox box = floating_box_from_content(con, x, y, width, height);
+	container_floating_set_box(con, &box);
 }
 
 void container_floating_set_default_size(struct sway_container *con) {
@@ -920,14 +937,7 @@ void container_floating_set_default_size(struct sway_container *con) {
 
 	double width = fmax(min_width, fmin(box.width * 0.5, max_width));
 	double height = fmax(min_height, fmin(box.height * 0.75, max_height));
-	if (!con->view) {
-		con->pending.width = width;
-		con->pending.height = height;
-	} else {
-		con->pending.content_width = width;
-		con->pending.content_height = height;
-		container_set_geometry_from_content(con);
-	}
+	container_floating_set_content_size(con, width, height);
 }
 
 
@@ -1036,20 +1046,16 @@ void container_set_geometry_from_content(struct sway_container *con) {
 	if (!sway_assert(container_is_floating(con), "Expected a floating view")) {
 		return;
 	}
-	size_t border_width = 0;
-	size_t top = 0;
+	struct wlr_fbox box = floating_box_from_content(con,
+		con->pending.content_x, con->pending.content_y,
+		con->pending.content_width, con->pending.content_height);
+	container_floating_set_box(con, &box);
+}
 
-	if (con->pending.border != B_CSD && !con->pending.fullscreen_mode) {
-		border_width = con->pending.border_thickness * (con->pending.border != B_NONE);
-		top = con->pending.border == B_NORMAL ?
-			container_titlebar_height() : border_width;
-	}
-
-	con->pending.x = con->pending.content_x - border_width;
-	con->pending.y = con->pending.content_y - top;
-	con->pending.width = con->pending.content_width + border_width * 2;
-	con->pending.height = top + con->pending.content_height + border_width;
-	node_set_dirty(&con->node);
+void container_floating_set_box(struct sway_container *con,
+		const struct wlr_fbox *box) {
+	con->floating_box = *box;
+	arrange_container(con);
 }
 
 bool container_is_floating(struct sway_container *container) {
@@ -1063,6 +1069,11 @@ bool container_is_floating(struct sway_container *container) {
 	return false;
 }
 
+bool container_is_floating_windowed(struct sway_container *container) {
+	return container_is_floating(container) &&
+		container->pending.fullscreen_mode == FULLSCREEN_NONE;
+}
+
 void container_get_box(struct sway_container *container, struct wlr_box *box) {
 	box->x = container->pending.x;
 	box->y = container->pending.y;
@@ -1070,24 +1081,12 @@ void container_get_box(struct sway_container *container, struct wlr_box *box) {
 	box->height = container->pending.height;
 }
 
-/**
- * Translate the container's position as well as all children.
- */
 void container_floating_translate(struct sway_container *con,
 		double x_amount, double y_amount) {
-	con->pending.x += x_amount;
-	con->pending.y += y_amount;
-	con->pending.content_x += x_amount;
-	con->pending.content_y += y_amount;
-
-	if (con->pending.children) {
-		for (int i = 0; i < con->pending.children->length; ++i) {
-			struct sway_container *child = con->pending.children->items[i];
-			container_floating_translate(child, x_amount, y_amount);
-		}
-	}
-
-	node_set_dirty(&con->node);
+	struct wlr_fbox box = con->floating_box;
+	box.x += x_amount;
+	box.y += y_amount;
+	container_floating_set_box(con, &box);
 }
 
 /**
@@ -1098,8 +1097,8 @@ void container_floating_translate(struct sway_container *con,
  * center.
  */
 struct sway_output *container_floating_find_output(struct sway_container *con) {
-	double center_x = con->pending.x + con->pending.width / 2;
-	double center_y = con->pending.y + con->pending.height / 2;
+	double center_x = con->floating_box.x + con->floating_box.width / 2;
+	double center_y = con->floating_box.y + con->floating_box.height / 2;
 	struct sway_output *closest_output = NULL;
 	double closest_distance = DBL_MAX;
 	for (int i = 0; i < root->outputs->length; ++i) {
@@ -1130,7 +1129,8 @@ void container_floating_move_to(struct sway_container *con,
 			"Expected a floating container")) {
 		return;
 	}
-	container_floating_translate(con, lx - con->pending.x, ly - con->pending.y);
+	container_floating_translate(con, lx - con->floating_box.x,
+		ly - con->floating_box.y);
 	if (container_is_scratchpad_hidden(con)) {
 		return;
 	}
@@ -1165,9 +1165,10 @@ void container_floating_move_to_center(struct sway_container *con) {
 		return;
 	}
 	struct sway_workspace *ws = con->pending.workspace;
-	double new_lx = ws->x + (ws->width - con->pending.width) / 2;
-	double new_ly = ws->y + (ws->height - con->pending.height) / 2;
-	container_floating_translate(con, new_lx - con->pending.x, new_ly - con->pending.y);
+	struct wlr_fbox *box = &con->floating_box;
+	double new_lx = ws->x + (ws->width - box->width) / 2;
+	double new_ly = ws->y + (ws->height - box->height) / 2;
+	container_floating_translate(con, new_lx - box->x, new_ly - box->y);
 }
 
 static bool find_urgent_iterator(struct sway_container *con, void *data) {
@@ -1206,11 +1207,6 @@ static void container_fullscreen_workspace(struct sway_container *con) {
 	set_fullscreen(con, true);
 	con->pending.fullscreen_mode = FULLSCREEN_WORKSPACE;
 
-	con->saved_x = con->pending.x;
-	con->saved_y = con->pending.y;
-	con->saved_width = con->pending.width;
-	con->saved_height = con->pending.height;
-
 	if (con->pending.workspace) {
 		con->pending.workspace->fullscreen = con;
 		struct sway_seat *seat;
@@ -1240,10 +1236,6 @@ static void container_fullscreen_global(struct sway_container *con) {
 	set_fullscreen(con, true);
 
 	root->fullscreen_global = con;
-	con->saved_x = con->pending.x;
-	con->saved_y = con->pending.y;
-	con->saved_width = con->pending.width;
-	con->saved_height = con->pending.height;
 
 	struct sway_seat *seat;
 	wl_list_for_each(seat, &server.input->seats, link) {
@@ -1265,14 +1257,10 @@ void container_fullscreen_disable(struct sway_container *con) {
 	}
 	set_fullscreen(con, false);
 
-	if (container_is_floating(con)) {
-		con->pending.x = con->saved_x;
-		con->pending.y = con->saved_y;
-		con->pending.width = con->saved_width;
-		con->pending.height = con->saved_height;
-	}
+	enum sway_fullscreen_mode mode = con->pending.fullscreen_mode;
+	con->pending.fullscreen_mode = FULLSCREEN_NONE;
 
-	if (con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
+	if (mode == FULLSCREEN_WORKSPACE) {
 		if (con->pending.workspace) {
 			con->pending.workspace->fullscreen = NULL;
 			if (container_is_floating(con)) {
@@ -1287,14 +1275,19 @@ void container_fullscreen_disable(struct sway_container *con) {
 		root->fullscreen_global = NULL;
 	}
 
-	// If the container was mapped as fullscreen and set as floating by
-	// criteria, it needs to be reinitialized as floating to get the proper
-	// size and location
-	if (container_is_floating(con) && (con->pending.width == 0 || con->pending.height == 0)) {
+	// If the container was made floating without a size, e.g. on an output
+	// with no size, it needs to be reinitialized as floating to get the
+	// proper size and location
+	if (container_is_floating(con) && (con->floating_box.width == 0 ||
+			con->floating_box.height == 0)) {
 		container_floating_resize_and_center(con);
 	}
 
-	con->pending.fullscreen_mode = FULLSCREEN_NONE;
+	// Return a floating container to its own geometry.
+	if (container_is_floating(con)) {
+		arrange_container(con);
+	}
+
 	container_end_mouse_operation(con);
 	ipc_event_window(con, "fullscreen_mode");
 
@@ -1546,6 +1539,7 @@ void container_replace(struct sway_container *container,
 		container_detach(container);
 		replacement->width_fraction = width_fraction;
 		replacement->height_fraction = height_fraction;
+		replacement->floating_box = container->floating_box;
 	}
 	if (scratchpad) {
 		root_scratchpad_add_container(replacement, ws);
@@ -1784,6 +1778,7 @@ static void swap_places(struct sway_container *con1,
 	temp->pending.height = con1->pending.height;
 	temp->width_fraction = con1->width_fraction;
 	temp->height_fraction = con1->height_fraction;
+	temp->floating_box = con1->floating_box;
 	temp->pending.parent = con1->pending.parent;
 	temp->pending.workspace = con1->pending.workspace;
 	bool temp_floating = container_is_floating(con1);
@@ -1794,6 +1789,7 @@ static void swap_places(struct sway_container *con1,
 	con1->pending.height = con2->pending.height;
 	con1->width_fraction = con2->width_fraction;
 	con1->height_fraction = con2->height_fraction;
+	con1->floating_box = con2->floating_box;
 
 	con2->pending.x = temp->pending.x;
 	con2->pending.y = temp->pending.y;
@@ -1801,6 +1797,7 @@ static void swap_places(struct sway_container *con1,
 	con2->pending.height = temp->pending.height;
 	con2->width_fraction = temp->width_fraction;
 	con2->height_fraction = temp->height_fraction;
+	con2->floating_box = temp->floating_box;
 
 	int temp_index = container_sibling_index(con1);
 	if (con2->pending.parent) {
