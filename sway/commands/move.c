@@ -486,9 +486,8 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			if (!no_auto_back_and_forth && config->auto_back_and_forth &&
 					seat->prev_workspace_name) {
 				// auto back and forth move
-				if (old_ws && old_ws->name &&
-						strcmp(old_ws->name, ws_name) == 0) {
-					// if target workspace is the current one
+				if (ws && ws == seat_get_focused_workspace(seat)) {
+					// if target workspace is the focused one
 					free(ws_name);
 					ws_name = strdup(seat->prev_workspace_name);
 					ws = workspace_by_name(ws_name);
@@ -669,6 +668,17 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
 
+static bool intersects_output_layout(struct sway_container *container,
+		double lx, double ly) {
+	struct wlr_box box = {
+		.x = lx,
+		.y = ly,
+		.width = container->pending.width,
+		.height = container->pending.height,
+	};
+	return wlr_output_layout_intersects(root->output_layout, NULL, &box);
+}
+
 static struct cmd_results *cmd_move_in_direction(
 		enum wlr_direction direction, int argc, char **argv) {
 	int move_amt = 10;
@@ -706,7 +716,10 @@ static struct cmd_results *cmd_move_in_direction(
 			ly += move_amt;
 			break;
 		}
-		container_floating_move_to(container, lx, ly);
+		if (intersects_output_layout(container, lx, ly)) {
+			container_floating_move_to(container, lx, ly);
+		}
+
 		return cmd_results_new(CMD_SUCCESS, NULL);
 	}
 	struct sway_workspace *old_ws = container->pending.workspace;
@@ -914,6 +927,11 @@ static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 		lx.amount += ws->x;
 		ly.amount += ws->y;
 	}
+	if (!intersects_output_layout(container, lx.amount, ly.amount)) {
+		return cmd_results_new(CMD_FAILURE,
+				"Cannot move window/container out of bounds");
+	}
+
 	container_floating_move_to(container, lx.amount, ly.amount);
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }

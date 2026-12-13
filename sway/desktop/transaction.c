@@ -844,24 +844,18 @@ static void transaction_commit(struct sway_transaction *transaction) {
 		struct sway_transaction_instruction *instruction =
 			transaction->instructions->items[i];
 		struct sway_node *node = instruction->node;
-		bool hidden = node_is_view(node) && !node->destroying &&
-			!view_is_visible(node->sway_container->view);
 		if (should_configure(node, instruction)) {
 			instruction->serial = view_configure(node->sway_container->view,
 					instruction->container_state.content_x,
 					instruction->container_state.content_y,
 					instruction->container_state.content_width,
 					instruction->container_state.content_height);
-			if (!hidden) {
+			if (view_is_visible(node->sway_container->view)) {
 				instruction->waiting = true;
 				++transaction->num_waiting;
 			}
 
 			view_send_frame_done(node->sway_container->view);
-		}
-		if (!hidden && node_is_view(node) &&
-				!node->sway_container->view->saved_surface_tree) {
-			view_save_buffer(node->sway_container->view);
 		}
 		node->instruction = instruction;
 	}
@@ -877,19 +871,37 @@ static void transaction_commit(struct sway_transaction *transaction) {
 		transaction->num_waiting += 1000000;
 	}
 
-	if (transaction->num_waiting) {
-		// Set up a timer which the views must respond within
-		transaction->timer = wl_event_loop_add_timer(server.wl_event_loop,
-				handle_timeout, transaction);
-		if (transaction->timer) {
-			wl_event_source_timer_update(transaction->timer,
-					server.txn_timeout_ms);
-		} else {
-			sway_log_errno(SWAY_ERROR, "Unable to create transaction timer "
-					"(some imperfect frames might be rendered)");
-			transaction->num_waiting = 0;
+	// Only save buffers when the transaction will wait for views.
+	if (transaction->num_waiting == 0) {
+		return;
+	}
+
+	// Set up a timer which the views must respond within
+	transaction->timer = wl_event_loop_add_timer(server.wl_event_loop,
+		handle_timeout, transaction);
+	if (!transaction->timer) {
+		sway_log_errno(SWAY_ERROR, "Unable to create transaction timer "
+				"(some imperfect frames might be rendered)");
+		transaction->num_waiting = 0;
+		return;
+	}
+
+	for (int i = 0; i < transaction->instructions->length; i++) {
+		struct sway_transaction_instruction *instruction =
+			transaction->instructions->items[i];
+		struct sway_node *node = instruction->node;
+		if (!node_is_view(node)) {
+			continue;
+		}
+
+		struct sway_view *view = node->sway_container->view;
+		if (!view->saved_surface_tree &&
+				(node->destroying || view_is_visible(view))) {
+			view_save_buffer(view);
 		}
 	}
+
+	wl_event_source_timer_update(transaction->timer, server.txn_timeout_ms);
 }
 
 static void transaction_commit_pending(void) {
