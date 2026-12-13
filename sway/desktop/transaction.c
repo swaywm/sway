@@ -657,6 +657,14 @@ void arrange_popups(struct wlr_scene_tree *popups) {
 			int lx, ly;
 			wlr_scene_node_coords(popup->relative, &lx, &ly);
 			wlr_scene_node_set_position(node, lx, ly);
+			// Show a popup created while its view was not placed, once the
+			// view's container is shown. Until then, the view's tree can still
+			// be in the container it was unmapped from.
+			struct sway_view *view = popup->view;
+			if (view && view->surface && wlr_scene_node_coords(
+					&view->container->scene_tree->node, &lx, &ly)) {
+				wlr_scene_node_set_enabled(node, true);
+			}
 		}
 	}
 }
