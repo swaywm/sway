@@ -97,9 +97,7 @@ struct cmd_results *input_cmd_xkb_switch_layout(int argc, char **argv) {
 
 		struct wlr_keyboard *keyboard =
 			wlr_keyboard_from_input_device(dev->wlr_device);
-		if (keyboard->keymap == NULL && dev->is_virtual) {
-			// The `sway_keyboard_set_layout` function is by default skipped
-			// when configuring virtual keyboards.
+		if (!keyboard->keymap) {
 			continue;
 		}
 
