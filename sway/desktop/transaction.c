@@ -647,6 +647,20 @@ static void arrange_output(struct sway_output *output, int width, int height) {
 	}
 }
 
+// Whether the view is shown where its container puts it: in the container, or
+// in a fullscreen layer. Until its container's transaction applies, the view's
+// tree can still be in the container it was unmapped from.
+static bool view_is_shown(struct sway_view *view) {
+	struct sway_container *con = view->container;
+	if (con->current.fullscreen_mode == FULLSCREEN_NONE &&
+			view->scene_tree->node.parent != con->content_tree) {
+		return false;
+	}
+
+	int lx, ly;
+	return wlr_scene_node_coords(&view->scene_tree->node, &lx, &ly);
+}
+
 void arrange_popups(struct wlr_scene_tree *popups) {
 	struct wlr_scene_node *node;
 	wl_list_for_each(node, &popups->children, link) {
@@ -658,11 +672,9 @@ void arrange_popups(struct wlr_scene_tree *popups) {
 			wlr_scene_node_coords(popup->relative, &lx, &ly);
 			wlr_scene_node_set_position(node, lx, ly);
 			// Show a popup created while its view was not placed, once the
-			// view's container is shown. Until then, the view's tree can still
-			// be in the container it was unmapped from.
+			// view is shown.
 			struct sway_view *view = popup->view;
-			if (view && view->surface && wlr_scene_node_coords(
-					&view->container->scene_tree->node, &lx, &ly)) {
+			if (view && view->surface && view_is_shown(view)) {
 				wlr_scene_node_set_enabled(node, true);
 			}
 		}
