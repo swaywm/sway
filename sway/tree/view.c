@@ -348,11 +348,6 @@ static bool gaps_to_edge(struct sway_view *view) {
 void view_autoconfigure(struct sway_view *view) {
 	struct sway_container *con = view->container;
 	struct sway_workspace *ws = con->pending.workspace;
-
-	if (container_is_scratchpad_hidden(con) &&
-			con->pending.fullscreen_mode != FULLSCREEN_GLOBAL) {
-		return;
-	}
 	struct sway_output *output = ws ? ws->output : NULL;
 
 	if (output && con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
