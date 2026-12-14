@@ -192,16 +192,19 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 	int min_width, max_width, min_height, max_height;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	if (con->pending.width + grow_width < min_width) {
-		grow_width = min_width - con->pending.width;
-	} else if (con->pending.width + grow_width > max_width) {
-		grow_width = max_width - con->pending.width;
+	struct wlr_fbox box = container_floating_get_box(con);
+	if (box.width + grow_width < min_width) {
+		grow_width = min_width - box.width;
+	} else if (box.width + grow_width > max_width) {
+		grow_width = max_width - box.width;
 	}
-	if (con->pending.height + grow_height < min_height) {
-		grow_height = min_height - con->pending.height;
-	} else if (con->pending.height + grow_height > max_height) {
-		grow_height = max_height - con->pending.height;
+
+	if (box.height + grow_height < min_height) {
+		grow_height = min_height - box.height;
+	} else if (box.height + grow_height > max_height) {
+		grow_height = max_height - box.height;
 	}
+
 	int grow_x = 0, grow_y = 0;
 
 	if (axis == AXIS_HORIZONTAL) {
@@ -216,10 +219,11 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 	if (grow_width == 0 && grow_height == 0) {
 		return cmd_results_new(CMD_INVALID, "Cannot resize any further");
 	}
-	con->pending.x += grow_x;
-	con->pending.y += grow_y;
-	con->pending.width += grow_width;
-	con->pending.height += grow_height;
+	box.x += grow_x;
+	box.y += grow_y;
+	box.width += grow_width;
+	box.height += grow_height;
+	container_floating_set_box(con, &box);
 
 	con->pending.content_x += grow_x;
 	con->pending.content_y += grow_y;
@@ -343,6 +347,7 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 	int min_width, max_width, min_height, max_height, grow_width = 0, grow_height = 0;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
+	struct wlr_fbox box = container_floating_get_box(con);
 
 	if (width->amount) {
 		switch (width->unit) {
@@ -358,9 +363,10 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
 			width->amount = fmax(min_width, fmin(width->amount, max_width));
-			grow_width = width->amount - con->pending.width;
-			con->pending.x -= grow_width / 2;
-			con->pending.width = width->amount;
+			grow_width = width->amount - box.width;
+			box.x -= grow_width / 2;
+			box.width = width->amount;
+			container_floating_set_box(con, &box);
 			break;
 		case MOVEMENT_UNIT_INVALID:
 			sway_assert(false, "invalid width unit");
@@ -382,9 +388,10 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
 			height->amount = fmax(min_height, fmin(height->amount, max_height));
-			grow_height = height->amount - con->pending.height;
-			con->pending.y -= grow_height / 2;
-			con->pending.height = height->amount;
+			grow_height = height->amount - box.height;
+			box.y -= grow_height / 2;
+			box.height = height->amount;
+			container_floating_set_box(con, &box);
 			break;
 		case MOVEMENT_UNIT_INVALID:
 			sway_assert(false, "invalid height unit");

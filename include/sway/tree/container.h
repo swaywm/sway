@@ -212,6 +212,14 @@ void container_set_floating(struct sway_container *container, bool enable);
 
 void container_set_geometry_from_content(struct sway_container *con);
 
+struct wlr_fbox container_floating_get_box(struct sway_container *con);
+
+void container_floating_set_box(struct sway_container *con,
+		const struct wlr_fbox *box);
+
+void container_floating_set_content_size(struct sway_container *con,
+		double width, double height);
+
 /**
  * Determine if the given container is itself floating.
  * This will return false for any descendants of a floating container.
