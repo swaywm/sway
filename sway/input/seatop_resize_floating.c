@@ -125,16 +125,18 @@ static void handle_pointer_motion(struct sway_seat *seat, uint32_t time_msec) {
 
 	// Determine the amounts we need to bump everything relative to the current
 	// size.
-	int relative_grow_width = width - con->pending.width;
-	int relative_grow_height = height - con->pending.height;
-	int relative_grow_x = (e->ref_con_lx + grow_x) - con->pending.x;
-	int relative_grow_y = (e->ref_con_ly + grow_y) - con->pending.y;
+	struct wlr_fbox box = container_floating_get_box(con);
+	int relative_grow_width = width - box.width;
+	int relative_grow_height = height - box.height;
+	int relative_grow_x = (e->ref_con_lx + grow_x) - box.x;
+	int relative_grow_y = (e->ref_con_ly + grow_y) - box.y;
 
 	// Actually resize stuff
-	con->pending.x += relative_grow_x;
-	con->pending.y += relative_grow_y;
-	con->pending.width += relative_grow_width;
-	con->pending.height += relative_grow_height;
+	box.x += relative_grow_x;
+	box.y += relative_grow_y;
+	box.width += relative_grow_width;
+	box.height += relative_grow_height;
+	container_floating_set_box(con, &box);
 
 	con->pending.content_x += relative_grow_x;
 	con->pending.content_y += relative_grow_y;
