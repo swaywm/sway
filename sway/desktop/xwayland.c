@@ -548,6 +548,12 @@ static void handle_map(struct wl_listener *listener, void *data) {
 	xwayland_view->image_capture_scene_surface =
 		wlr_scene_surface_create(&xwayland_view->view.image_capture_scene->tree, xsurface->surface);
 
+	// Only set urgency here: a missing hint must not undo `urgent enable` from
+	// a rule.
+	if (view->allow_request_urgent && hints_urgency(xsurface)) {
+		view_set_urgent(view, true);
+	}
+
 	transaction_commit_dirty();
 }
 
