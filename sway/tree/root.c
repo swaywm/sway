@@ -109,6 +109,8 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 
 	struct sway_container *parent = con->pending.parent;
 	struct sway_workspace *workspace = con->pending.workspace;
+	struct sway_seat *seat = input_manager_current_seat();
+	bool refocus = seat_get_focused_workspace(seat) == workspace;
 
 	set_container_transform(workspace, con);
 
@@ -131,7 +133,6 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 	}
 
 	if (!ws) {
-		struct sway_seat *seat = input_manager_current_seat();
 		struct sway_node *new_focus = NULL;
 		if (parent) {
 			arrange_container(parent);
@@ -141,7 +142,13 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 			arrange_workspace(workspace);
 			new_focus = seat_get_focus_inactive(seat, &workspace->node);
 		}
-		seat_set_focus(seat, seat_get_focus_inactive_descend(seat, new_focus));
+
+		if (refocus) {
+			seat_set_focus(seat,
+				seat_get_focus_inactive_descend(seat, new_focus));
+		} else {
+			workspace_consider_destroy(workspace);
+		}
 	}
 
 	ipc_event_window(con, "move");

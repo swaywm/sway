@@ -1973,6 +1973,9 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 	sway_log(SWAY_DEBUG, "Swapping containers %zu and %zu",
 			con1->node.id, con2->node.id);
 
+	struct sway_seat *seat = input_manager_current_seat();
+	struct sway_node *old_focus = seat_get_focus(seat);
+
 	bool scratch1 = con1->scratchpad;
 	bool hidden1 = container_is_scratchpad_hidden(con1);
 	bool scratch2 = con2->scratchpad;
@@ -1990,6 +1993,11 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		root_scratchpad_remove_container(con2);
 	}
 
+	// Showing a hidden scratchpad container is only preparation for the swap.
+	if (hidden1 || hidden2) {
+		seat_set_focus(seat, old_focus);
+	}
+
 	enum sway_fullscreen_mode fs1 = con1->pending.fullscreen_mode;
 	if (fs1) {
 		container_fullscreen_disable(con1);
@@ -1999,7 +2007,6 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		container_fullscreen_disable(con2);
 	}
 
-	struct sway_seat *seat = input_manager_current_seat();
 	struct sway_container *focus = seat_get_focused_container(seat);
 	struct sway_workspace *vis1 =
 		output_get_active_workspace(con1->pending.workspace->output);
