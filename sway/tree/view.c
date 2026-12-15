@@ -305,24 +305,6 @@ bool view_inhibit_idle(struct sway_view *view) {
 		|| sway_idle_inhibit_v1_is_active(application_inhibitor);
 }
 
-bool view_ancestor_is_only_visible(struct sway_view *view) {
-	bool only_visible = true;
-	struct sway_container *con = view->container;
-	while (con) {
-		enum sway_container_layout layout = container_parent_layout(con);
-		if (layout != L_TABBED && layout != L_STACKED) {
-			list_t *siblings = container_get_siblings(con);
-			if (siblings && siblings->length > 1) {
-				only_visible = false;
-			}
-		} else {
-			only_visible = true;
-		}
-		con = con->pending.parent;
-	}
-	return only_visible;
-}
-
 static bool view_is_only_visible(struct sway_view *view) {
 	struct sway_container *con = view->container;
 	while (con) {

@@ -993,20 +993,46 @@ struct sway_container *workspace_insert_tiling(struct sway_workspace *workspace,
 }
 
 bool workspace_has_single_visible_container(struct sway_workspace *ws) {
+	if (!ws->tiling->length) {
+		return false;
+	}
+
+	// A tabbed or stacked workspace, or a single tabbed or stacked child, is
+	// one container.
+	if (ws->layout == L_TABBED || ws->layout == L_STACKED) {
+		return true;
+	}
+
+	if (ws->tiling->length > 1) {
+		return false;
+	}
+
+	struct sway_container *con = ws->tiling->items[0];
+	if (con->pending.layout == L_TABBED || con->pending.layout == L_STACKED) {
+		return true;
+	}
+
+	// Otherwise, follow the shown tab down to a single window.
 	struct sway_seat *seat = input_manager_get_default_seat();
-	struct sway_container *focus =
-		seat_get_focus_inactive_tiling(seat, ws);
-	if (focus && !focus->view) {
-		struct sway_seat_node *current;
-		wl_list_for_each(current, &seat->focus_stack, link) {
-			struct sway_node *node = current->node;
-			if (node_is_view(node) && node_has_ancestor(node, &focus->node)) {
-				focus = node->sway_container;
-				break;
+	while (!con->view) {
+		if (con->pending.layout == L_TABBED ||
+				con->pending.layout == L_STACKED) {
+			struct sway_node *shown =
+				seat_get_active_tiling_child(seat, &con->node);
+			if (!shown) {
+				// No tab is shown while the last one is being destroyed.
+				return false;
 			}
+
+			con = shown->sway_container;
+		} else if (con->pending.children->length == 1) {
+			con = con->pending.children->items[0];
+		} else {
+			return false;
 		}
 	}
-	return (focus && focus->view && view_ancestor_is_only_visible(focus->view));
+
+	return true;
 }
 
 void workspace_add_gaps(struct sway_workspace *ws) {
