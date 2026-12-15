@@ -249,6 +249,14 @@ struct sway_node *seat_get_active_tiling_child(struct sway_seat *seat,
 		struct sway_node *parent);
 
 /**
+ * Starting at node, repeatedly move to its most recently focused immediate
+ * tiling child. Stop when reaching a view, the currently focused node, or a
+ * node with no tiling children.
+ */
+struct sway_node *seat_get_active_tiling_descend(struct sway_seat *seat,
+		struct sway_node *node);
+
+/**
  * Iterate over the focus-inactive children of the container calling the
  * function on each.
  */
