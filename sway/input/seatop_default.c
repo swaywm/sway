@@ -402,7 +402,10 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 		struct sway_container *cont_to_focus = cont;
 		enum sway_container_layout layout = container_parent_layout(cont);
 		if (layout == L_TABBED || layout == L_STACKED) {
-			cont_to_focus = seat_get_focus_inactive_view(seat, &cont->pending.parent->node);
+			struct sway_node *tab = seat_get_active_tiling_child(seat,
+				&cont->pending.parent->node);
+			cont_to_focus =
+				seat_get_focus_inactive_descend(seat, tab)->sway_container;
 		}
 
 		seat_set_focus_container(seat, cont_to_focus);
