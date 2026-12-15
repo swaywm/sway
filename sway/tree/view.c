@@ -852,11 +852,8 @@ void view_map(struct sway_view *view, struct wlr_surface *wlr_surface,
 			if (ws) {
 				target_sibling = seat_get_focus_inactive_tiling(seat, ws);
 				if (target_sibling) {
-					struct sway_container *con =
-						seat_get_focus_inactive_view(seat, &target_sibling->node);
-					if (con)  {
-						target_sibling = con;
-					}
+					target_sibling = seat_get_focus_inactive_descend(seat,
+						&target_sibling->node)->sway_container;
 				}
 			} else {
 				ws = seat_get_last_known_workspace(seat);
