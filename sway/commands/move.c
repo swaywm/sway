@@ -739,9 +739,26 @@ static struct cmd_results *cmd_move_in_direction(
 	struct sway_workspace *old_ws = container->pending.workspace;
 	struct sway_container *old_parent = container->pending.parent;
 
+	// A container that led its parent's focus keeps that rank when it moves
+	// away unfocused.
+	struct sway_seat *seat = config->handler_context.seat;
+	struct sway_node *focus = seat_get_focus(seat);
+	bool led = false;
+	if (old_parent && (!focus || (focus != &container->node &&
+			!node_has_ancestor(focus, &container->node)))) {
+		struct sway_node *first =
+			seat_get_focus_inactive(seat, &old_parent->node);
+		led = first == &container->node ||
+			node_has_ancestor(first, &container->node);
+	}
+
 	if (!container_move_in_direction(container, direction)) {
 		// Container didn't move
 		return cmd_results_new(CMD_SUCCESS, NULL);
+	}
+
+	if (led && container->pending.workspace == old_ws) {
+		container_focus_above(seat, container, old_parent);
 	}
 
 	// clean-up, destroying parents if the container was the last child
