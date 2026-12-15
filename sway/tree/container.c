@@ -1039,6 +1039,8 @@ void container_set_floating(struct sway_container *container, bool enable) {
 		struct sway_container *reference =
 			seat_get_focus_inactive_tiling(seat, workspace);
 		if (reference) {
+			reference = seat_get_active_tiling_descend(seat,
+				&reference->node)->sway_container;
 			if (reference->view) {
 				container_add_sibling(reference, container, 1);
 			} else {

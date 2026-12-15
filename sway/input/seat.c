@@ -1539,6 +1539,21 @@ struct sway_node *seat_get_active_tiling_child(struct sway_seat *seat,
 	return NULL;
 }
 
+struct sway_node *seat_get_active_tiling_descend(struct sway_seat *seat,
+		struct sway_node *node) {
+	struct sway_node *focus = seat_get_focus(seat);
+	while (!node_is_view(node) && node != focus) {
+		struct sway_node *next = seat_get_active_tiling_child(seat, node);
+		if (!next || next == node) {
+			break;
+		}
+
+		node = next;
+	}
+
+	return node;
+}
+
 struct sway_node *seat_get_focus(struct sway_seat *seat) {
 	if (!seat->has_focus) {
 		return NULL;
