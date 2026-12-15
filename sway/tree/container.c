@@ -1039,13 +1039,17 @@ void container_set_floating(struct sway_container *container, bool enable) {
 		struct sway_container *reference =
 			seat_get_focus_inactive_tiling(seat, workspace);
 		if (reference) {
-			reference = seat_get_active_tiling_descend(seat,
-				&reference->node)->sway_container;
-			if (reference->view) {
-				container_add_sibling(reference, container, 1);
+			if (seat_get_focus(seat) == &workspace->node) {
+				// Go after the most recently focused tiling child.
+				reference = container_toplevel_ancestor(reference);
+				workspace_insert_tiling(workspace, container,
+					container_sibling_index(reference) + 1);
 			} else {
-				container_add_child(reference, container);
+				reference = seat_get_active_tiling_descend(seat,
+					&reference->node)->sway_container;
+				container_add_sibling(reference, container, 1);
 			}
+
 			container->pending.width = reference->pending.width;
 			container->pending.height = reference->pending.height;
 		} else {
