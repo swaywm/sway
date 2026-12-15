@@ -952,6 +952,35 @@ void container_set_resizing(struct sway_container *con, bool resizing) {
 	}
 }
 
+void container_focus_above(struct sway_seat *seat,
+		struct sway_container *con, struct sway_container *ancestor) {
+	struct sway_seat_node *con_node = NULL, *ancestor_node = NULL;
+	struct sway_seat_node *current;
+	wl_list_for_each(current, &seat->focus_stack, link) {
+		if (current->node == &con->node) {
+			if (!ancestor_node) {
+				// `con` already ranks above them.
+				return;
+			}
+
+			con_node = current;
+		} else if (!ancestor_node && (current->node == &ancestor->node ||
+				node_has_ancestor(current->node, &ancestor->node))) {
+			ancestor_node = current;
+		}
+	}
+
+	if (!con_node || !ancestor_node) {
+		return;
+	}
+
+	bool focused = seat_get_focus(seat) == ancestor_node->node;
+	wl_list_remove(&con_node->link);
+	wl_list_insert(focused ? &ancestor_node->link : ancestor_node->link.prev,
+		&con_node->link);
+	seat_keep_focus_workspace(seat);
+}
+
 void container_set_floating(struct sway_container *container, bool enable) {
 	if (container_is_floating(container) == enable) {
 		return;
@@ -964,6 +993,18 @@ void container_set_floating(struct sway_container *container, bool enable) {
 
 	if (enable) {
 		struct sway_container *old_parent = container->pending.parent;
+		// If the container is the newest in its tiling branch, the branch's
+		// place in the focus order passes to it.
+		struct sway_container *branch = set_focus ? NULL : container;
+		while (branch && branch->pending.parent) {
+			struct sway_node *parent = &branch->pending.parent->node;
+			if (seat_get_active_tiling_child(seat, parent) != &branch->node) {
+				branch = NULL;
+			} else {
+				branch = branch->pending.parent;
+			}
+		}
+
 		container_detach(container);
 		workspace_add_floating(workspace, container);
 		if (container->view) {
@@ -984,6 +1025,8 @@ void container_set_floating(struct sway_container *container, bool enable) {
 			if (set_focus) {
 				seat_set_raw_focus(seat, &old_parent->node);
 				seat_set_raw_focus(seat, &container->node);
+			} else if (branch) {
+				container_focus_above(seat, container, branch);
 			}
 			container_reap_empty(old_parent);
 		}
