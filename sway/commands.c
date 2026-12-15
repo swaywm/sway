@@ -205,6 +205,12 @@ static void set_config_node(struct sway_node *node, bool node_overridden) {
 	}
 }
 
+/*
+ * Runtime commands which update global decoration state need existing title
+ * bars to pick up the new values. Snapshot the relevant fields and update
+ * containers once after the whole command list. Config loading uses
+ * config_command() instead and must not update containers while reading.
+ */
 enum decoration_invalidation {
 	DECORATION_INVALIDATE_COLORS = 1 << 0,
 	DECORATION_INVALIDATE_TITLE_BAR_TEXT = 1 << 1,
