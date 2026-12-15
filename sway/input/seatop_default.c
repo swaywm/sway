@@ -253,8 +253,8 @@ static void handle_tablet_tool_tip(struct sway_seat *seat,
 
 		// Handle beginning floating move
 		if (is_floating_or_child && !is_fullscreen_or_child && mod_pressed) {
-			seat_set_focus_container(seat,
-				seat_get_focus_inactive_view(seat, &cont->node));
+			seat_set_focus(seat,
+				seat_get_focus_inactive_descend(seat, &cont->node));
 			seatop_begin_move_floating(seat, container_toplevel_ancestor(cont));
 			return;
 		}
