@@ -447,12 +447,16 @@ static struct cmd_results *cmd_resize_set(int argc, char **argv) {
 		}
 	}
 
+	if (width.amount < 0 || height.amount < 0) {
+		return cmd_results_new(CMD_FAILURE, "Dimensions cannot be negative");
+	}
+
 	// If 0, don't resize that dimension
 	struct sway_container *con = config->handler_context.container;
-	if (width.amount <= 0) {
+	if (width.amount == 0) {
 		width.amount = con->pending.width;
 	}
-	if (height.amount <= 0) {
+	if (height.amount == 0) {
 		height.amount = con->pending.height;
 	}
 

@@ -53,18 +53,6 @@ struct sway_seat *input_manager_get_seat(const char *seat_name, bool create) {
 	return create ? seat_create(seat_name) : NULL;
 }
 
-struct sway_seat *input_manager_sway_seat_from_wlr_seat(struct wlr_seat *wlr_seat) {
-	struct sway_seat *seat = NULL;
-
-	wl_list_for_each(seat, &server.input->seats, link) {
-		if (seat->wlr_seat == wlr_seat) {
-			return seat;
-		}
-	}
-
-	return NULL;
-}
-
 char *input_device_get_identifier(struct wlr_input_device *device) {
 	int vendor = 0, product = 0;
 #if WLR_HAS_LIBINPUT_BACKEND
@@ -353,7 +341,7 @@ void handle_virtual_keyboard(struct wl_listener *listener, void *data) {
 
 	// TODO: Amend protocol to allow NULL seat
 	struct sway_seat *seat = keyboard->seat ?
-		input_manager_sway_seat_from_wlr_seat(keyboard->seat) :
+		keyboard->seat->data :
 		input_manager_get_default_seat();
 
 	struct sway_input_device *input_device =
@@ -385,7 +373,7 @@ void handle_virtual_pointer(struct wl_listener *listener, void *data) {
 	struct wlr_input_device *device = &pointer->pointer.base;
 
 	struct sway_seat *seat = event->suggested_seat ?
-		input_manager_sway_seat_from_wlr_seat(event->suggested_seat) :
+		event->suggested_seat->data :
 		input_manager_get_default_seat();
 
 	struct sway_input_device *input_device =
