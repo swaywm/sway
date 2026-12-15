@@ -228,13 +228,6 @@ struct sway_container *seat_get_focus_inactive_tiling(struct sway_seat *seat,
 		struct sway_workspace *workspace);
 
 /**
- * Descend into the focus stack to find the focus-inactive view. Useful for
- * container placement when they change position in the tree.
- */
-struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
-		struct sway_node *ancestor);
-
-/**
  * Starting at node, repeatedly move to its most recently focused descendant.
  * Stop when reaching a view, the currently focused node (e.g. a user has
  * focused a split instead of a view inside of it), or a node with no children.
