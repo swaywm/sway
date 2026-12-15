@@ -1775,6 +1775,23 @@ int container_squash(struct sway_container *con) {
 	return change;
 }
 
+/**
+ * Put `node`'s container ancestors, its workspace, and `node` on top of the
+ * seat's focus stack, keeping the workspace directly below `node`.
+ */
+static void raise_focus(struct sway_seat *seat, struct sway_node *node) {
+	if (node->type == N_CONTAINER) {
+		struct sway_container *parent = node->sway_container->pending.parent;
+		while (parent) {
+			seat_set_raw_focus(seat, &parent->node);
+			parent = parent->pending.parent;
+		}
+	}
+
+	seat_set_raw_focus(seat, node);
+	seat_keep_focus_workspace(seat);
+}
+
 static void swap_places(struct sway_container *con1,
 		struct sway_container *con2) {
 	struct sway_container *temp = malloc(sizeof(struct sway_container));
@@ -1821,6 +1838,38 @@ static void swap_places(struct sway_container *con1,
 	}
 
 	free(temp);
+
+	// Each container takes the other's place in the focus order. When both
+	// stay on the same workspace, put a focus on or inside either back on top
+	// so it stays focused and shown. Across workspaces, unfocus it first
+	// instead of raising its new ancestors on the other workspace.
+	bool same_ws = con1->pending.workspace == con2->pending.workspace;
+	struct sway_seat *current_seat = input_manager_current_seat();
+	struct sway_seat *seat_iter;
+	wl_list_for_each(seat_iter, &server.input->seats, link) {
+		struct sway_node *seat_focus = seat_get_focus(seat_iter);
+		bool in1 = seat_focus && (seat_focus == &con1->node ||
+				node_has_ancestor(seat_focus, &con1->node));
+		bool in2 = seat_focus && (seat_focus == &con2->node ||
+				node_has_ancestor(seat_focus, &con2->node));
+		if (!same_ws && (in1 || in2)) {
+			seat_set_focus(seat_iter, NULL);
+			node_set_dirty(seat_focus);
+			struct sway_node *parent = node_get_parent(seat_focus);
+			if (parent) {
+				node_set_dirty(parent);
+			}
+		}
+
+		seat_swap_focus_inactive(seat_iter, &con1->node, &con2->node);
+		if (in1 || in2) {
+			if (same_ws) {
+				raise_focus(seat_iter, seat_focus);
+			} else if (seat_iter != current_seat) {
+				seat_set_focus_container(seat_iter, in1 ? con2 : con1);
+			}
+		}
+	}
 }
 
 static void swap_focus(struct sway_container *con1,
