@@ -154,6 +154,17 @@ static struct sway_node *node_get_in_direction_tiling(
 			return NULL;
 		}
 
+		if (descend && container_is_floating(current) &&
+				(dir == WLR_DIRECTION_LEFT || dir == WLR_DIRECTION_RIGHT)) {
+			// Go to the previous or next floating container, wrapping around.
+			list_t *floating = current->pending.workspace->floating;
+			int len = floating->length;
+			int next = list_find(floating, current) +
+				(dir == WLR_DIRECTION_LEFT ? len - 1 : 1);
+			struct sway_container *con = floating->items[next % len];
+			return seat_get_focus_inactive_descend(seat, &con->node);
+		}
+
 		bool can_move = false;
 		int desired;
 		int idx = container_sibling_index(current);
