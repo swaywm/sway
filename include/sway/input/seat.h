@@ -229,6 +229,14 @@ struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
 		struct sway_node *ancestor);
 
 /**
+ * Starting at node, repeatedly move to its most recently focused descendant.
+ * Stop when reaching a view, the currently focused node (e.g. a user has
+ * focused a split instead of a view inside of it), or a node with no children.
+ */
+struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
+		struct sway_node *node);
+
+/**
  * Return the immediate child of container which was most recently focused.
  */
 struct sway_node *seat_get_active_tiling_child(struct sway_seat *seat,
