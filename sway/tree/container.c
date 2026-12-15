@@ -1924,9 +1924,9 @@ static void swap_places(struct sway_container *con1,
 static void swap_focus(struct sway_container *con1,
 		struct sway_container *con2, struct sway_seat *seat,
 		struct sway_container *focus) {
+	struct sway_workspace *ws1 = con1->pending.workspace;
+	struct sway_workspace *ws2 = con2->pending.workspace;
 	if (focus == con1 || focus == con2) {
-		struct sway_workspace *ws1 = con1->pending.workspace;
-		struct sway_workspace *ws2 = con2->pending.workspace;
 		enum sway_container_layout layout1 = container_parent_layout(con1);
 		enum sway_container_layout layout2 = container_parent_layout(con2);
 		if (focus == con1 && (layout2 == L_TABBED || layout2 == L_STACKED)) {
@@ -1945,7 +1945,12 @@ static void swap_focus(struct sway_container *con1,
 		} else {
 			seat_set_focus_container(seat, focus);
 		}
-	} else {
+	} else if (focus && ws1 != ws2 && container_has_ancestor(focus, con1)) {
+		// The focus left with its ancestor, so focus what took its place.
+		seat_set_focus_container(seat, con2);
+	} else if (focus && ws1 != ws2 && container_has_ancestor(focus, con2)) {
+		seat_set_focus_container(seat, con1);
+	} else if (focus) {
 		seat_set_focus_container(seat, focus);
 	}
 
@@ -2027,16 +2032,12 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 	}
 
 	if (scratch1) {
-		root_scratchpad_add_container(con2, NULL);
-		if (!hidden1) {
-			root_scratchpad_show(con2);
-		}
+		root_scratchpad_add_container(con2,
+			hidden1 ? NULL : con2->pending.workspace);
 	}
 	if (scratch2) {
-		root_scratchpad_add_container(con1, NULL);
-		if (!hidden2) {
-			root_scratchpad_show(con1);
-		}
+		root_scratchpad_add_container(con1,
+			hidden2 ? NULL : con1->pending.workspace);
 	}
 
 	if (fs1) {
