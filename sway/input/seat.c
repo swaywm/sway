@@ -217,21 +217,6 @@ void seat_for_each_node(struct sway_seat *seat,
 	}
 }
 
-struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
-		struct sway_node *ancestor) {
-	if (node_is_view(ancestor)) {
-		return ancestor->sway_container;
-	}
-	struct sway_seat_node *current;
-	wl_list_for_each(current, &seat->focus_stack, link) {
-		struct sway_node *node = current->node;
-		if (node_is_view(node) && node_has_ancestor(node, ancestor)) {
-			return node->sway_container;
-		}
-	}
-	return NULL;
-}
-
 static bool node_has_focus_target(struct sway_seat *seat,
 		struct sway_node *node, struct sway_node *stop) {
 	if (node_is_view(node) || node == stop || node->type == N_WORKSPACE) {
