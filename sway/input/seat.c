@@ -232,6 +232,21 @@ struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
 	return NULL;
 }
 
+struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
+		struct sway_node *node) {
+	struct sway_node *focus = seat_get_focus(seat);
+	while (!node_is_view(node) && node != focus) {
+		struct sway_node *next = seat_get_focus_inactive(seat, node);
+		if (!next || next == node) {
+			break;
+		}
+
+		node = next;
+	}
+
+	return node;
+}
+
 static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 	struct sway_seat_node *seat_node =
 		wl_container_of(listener, seat_node, destroy);
