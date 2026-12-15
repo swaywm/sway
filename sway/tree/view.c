@@ -843,12 +843,23 @@ void view_map(struct sway_view *view, struct wlr_surface *wlr_surface,
 
 	struct sway_seat *seat = input_manager_current_seat();
 	struct sway_node *node =
-		seat_get_focus_inactive(seat, ws ? &ws->node : &root->node);
+		seat_get_focus_inactive_descend(seat, ws ? &ws->node : &root->node);
 	struct sway_container *target_sibling = NULL;
-	if (node && node->type == N_CONTAINER) {
-		if (container_is_floating(node->sway_container)) {
+	if (node && node->type == N_WORKSPACE) {
+		// The workspace itself is focused: go after its most recently focused
+		// tiling child.
+		target_sibling =
+			seat_get_focus_inactive_tiling(seat, node->sway_workspace);
+		if (target_sibling) {
+			target_sibling = container_toplevel_ancestor(target_sibling);
+		}
+	} else if (node && node->type == N_CONTAINER) {
+		if (container_is_floating(node->sway_container) ||
+				(node != seat_get_focus(seat) &&
+				container_is_floating_or_child(node->sway_container))) {
 			// If we're about to launch the view into the floating container, then
-			// launch it as a tiled view instead.
+			// launch it as a tiled view instead. Only a focused window in a
+			// floating split gets a sibling there.
 			if (ws) {
 				target_sibling = seat_get_focus_inactive_tiling(seat, ws);
 				if (target_sibling) {
