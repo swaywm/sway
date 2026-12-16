@@ -19,7 +19,7 @@ struct cmd_results *cmd_force_focus_wrapping(int argc, char **argv) {
 
 	if (parse_boolean(argv[0], config->focus_wrapping == WRAP_FORCE)) {
 		config->focus_wrapping = WRAP_FORCE;
-	} else {
+	} else if (config->focus_wrapping == WRAP_FORCE) {
 		config->focus_wrapping = WRAP_YES;
 	}
 
