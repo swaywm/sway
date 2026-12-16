@@ -33,7 +33,8 @@ struct cmd_results *cmd_opacity(int argc, char **argv) {
 				"Expected: set|plus|minus <0..1>: %s", argv[0]);
 	}
 
-	if (val < 0 || val > 1) {
+	// Condition written this way to disallow NaN.
+	if (!(val >= 0 && val <= 1)) {
 		return cmd_results_new(CMD_FAILURE, "opacity value out of bounds");
 	}
 
