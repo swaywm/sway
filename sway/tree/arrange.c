@@ -4,6 +4,7 @@
 #include <string.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
+#include <wlr/util/box.h>
 #include "sway/tree/arrange.h"
 #include "sway/tree/container.h"
 #include "sway/output.h"
@@ -251,7 +252,7 @@ void arrange_container(struct sway_container *container) {
 		return;
 	}
 
-	// A fullscreen container covers its output whatever its parent's layout.
+	// Fullscreen and floating containers aren't laid out by their parent.
 	// A workspace fullscreen container inside a global fullscreen one is
 	// drawn in its place there instead.
 	struct sway_container_state *state = &container->pending;
@@ -269,6 +270,11 @@ void arrange_container(struct sway_container *container) {
 		state->y = output->ly;
 		state->width = output->width;
 		state->height = output->height;
+	} else if (container_is_floating_windowed(container)) {
+		state->x = container->floating_box.x;
+		state->y = container->floating_box.y;
+		state->width = container->floating_box.width;
+		state->height = container->floating_box.height;
 	}
 
 	if (container->view) {
@@ -296,24 +302,26 @@ void arrange_workspace(struct sway_workspace *workspace) {
 			area->width, area->height, area->x, area->y);
 
 	bool first_arrange = workspace->width == 0 && workspace->height == 0;
-	struct wlr_box prev_box;
-	workspace_get_box(workspace, &prev_box);
+	struct wlr_box prev_box = {
+		.x = workspace->x - workspace->current_gaps.left,
+		.y = workspace->y - workspace->current_gaps.top,
+		.width = workspace->width +
+			workspace->current_gaps.left + workspace->current_gaps.right,
+		.height = workspace->height +
+			workspace->current_gaps.top + workspace->current_gaps.bottom,
+	};
 
-	double prev_x = workspace->x - workspace->current_gaps.left;
-	double prev_y = workspace->y - workspace->current_gaps.top;
 	workspace->width = area->width;
 	workspace->height = area->height;
 	workspace->x = output->lx + area->x;
 	workspace->y = output->ly + area->y;
 
 	// Adjust any floating containers
-	double diff_x = workspace->x - prev_x;
-	double diff_y = workspace->y - prev_y;
-	if (!first_arrange && (diff_x != 0 || diff_y != 0)) {
+	struct wlr_box workspace_box;
+	workspace_get_box(workspace, &workspace_box);
+	if (!first_arrange && !wlr_box_equal(&prev_box, &workspace_box)) {
 		for (int i = 0; i < workspace->floating->length; ++i) {
 			struct sway_container *floater = workspace->floating->items[i];
-			struct wlr_box workspace_box;
-			workspace_get_box(workspace, &workspace_box);
 			floating_fix_coordinates(floater, &prev_box, &workspace_box);
 			// Set transformation for scratchpad windows.
 			if (floater->scratchpad) {

@@ -411,7 +411,7 @@ static void handle_request_fullscreen(struct wl_listener *listener, void *data) 
 		if (ws && !container_is_scratchpad_hidden_or_child(container) &&
 				container->pending.workspace != ws) {
 			if (container_is_floating(container)) {
-				workspace_add_floating(ws, container);
+				container_floating_move_to_workspace(container, ws);
 			} else {
 				container = workspace_add_tiling(ws, container);
 			}

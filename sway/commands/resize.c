@@ -192,19 +192,17 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 	int min_width, max_width, min_height, max_height;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	struct wlr_fbox box = container_floating_get_box(con);
+	struct wlr_fbox box = con->floating_box;
 	if (box.width + grow_width < min_width) {
 		grow_width = min_width - box.width;
 	} else if (box.width + grow_width > max_width) {
 		grow_width = max_width - box.width;
 	}
-
 	if (box.height + grow_height < min_height) {
 		grow_height = min_height - box.height;
 	} else if (box.height + grow_height > max_height) {
 		grow_height = max_height - box.height;
 	}
-
 	int grow_x = 0, grow_y = 0;
 
 	if (axis == AXIS_HORIZONTAL) {
@@ -224,13 +222,6 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 	box.width += grow_width;
 	box.height += grow_height;
 	container_floating_set_box(con, &box);
-
-	con->pending.content_x += grow_x;
-	con->pending.content_y += grow_y;
-	con->pending.content_width += grow_width;
-	con->pending.content_height += grow_height;
-
-	arrange_container(con);
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
@@ -347,7 +338,7 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 	int min_width, max_width, min_height, max_height, grow_width = 0, grow_height = 0;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	struct wlr_fbox box = container_floating_get_box(con);
+	struct wlr_fbox box = con->floating_box;
 
 	if (width->amount) {
 		switch (width->unit) {
@@ -366,7 +357,6 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			grow_width = width->amount - box.width;
 			box.x -= grow_width / 2;
 			box.width = width->amount;
-			container_floating_set_box(con, &box);
 			break;
 		case MOVEMENT_UNIT_INVALID:
 			sway_assert(false, "invalid width unit");
@@ -391,7 +381,6 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			grow_height = height->amount - box.height;
 			box.y -= grow_height / 2;
 			box.height = height->amount;
-			container_floating_set_box(con, &box);
 			break;
 		case MOVEMENT_UNIT_INVALID:
 			sway_assert(false, "invalid height unit");
@@ -399,12 +388,7 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 		}
 	}
 
-	con->pending.content_x -= grow_width / 2;
-	con->pending.content_y -= grow_height / 2;
-	con->pending.content_width += grow_width;
-	con->pending.content_height += grow_height;
-
-	arrange_container(con);
+	container_floating_set_box(con, &box);
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
@@ -460,14 +444,15 @@ static struct cmd_results *cmd_resize_set(int argc, char **argv) {
 
 	// If 0, don't resize that dimension
 	struct sway_container *con = config->handler_context.container;
+	bool floating = container_is_floating(con);
 	if (width.amount == 0) {
-		width.amount = con->pending.width;
+		width.amount = floating ? con->floating_box.width : con->pending.width;
 	}
 	if (height.amount == 0) {
-		height.amount = con->pending.height;
+		height.amount = floating ? con->floating_box.height : con->pending.height;
 	}
 
-	if (container_is_floating(con)) {
+	if (floating) {
 		return resize_set_floating(con, &width, &height);
 	}
 	return resize_set_tiled(con, &width, &height);
