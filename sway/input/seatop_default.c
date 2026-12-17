@@ -451,6 +451,9 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 			struct sway_container *focus = seat_get_focused_container(seat);
 			if (focus == cont || !container_has_ancestor(focus, cont)) {
 				node = seat_get_focus_inactive(seat, &cont->node);
+				if (node) {
+					node = seat_get_focus_inactive_descend(seat, node);
+				}
 			}
 		}
 
