@@ -37,6 +37,11 @@ struct cmd_results *cmd_sticky(int argc, char **argv) {
 		}
 		if (container->pending.workspace != active_workspace) {
 			struct sway_workspace *old_workspace = container->pending.workspace;
+			// A child of a sticky container moves on its own.
+			if (!container_is_floating(container)) {
+				container_floating_set_box_from_pending(container);
+			}
+
 			container_detach(container);
 			workspace_add_floating(active_workspace, container);
 			container_handle_fullscreen_reparent(container);

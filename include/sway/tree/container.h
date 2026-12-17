@@ -109,11 +109,10 @@ struct sway_container {
 	// directly; it'll also check that the container is floating.
 	bool is_sticky;
 
-	// For C_ROOT, this has no meaning
-	// For other types, this is the position in layout coordinates
-	// Includes borders
-	double saved_x, saved_y;
-	double saved_width, saved_height;
+	// A floating container's own geometry, including borders, in layout
+	// coordinates, or a non-floating container's pre-fullscreen geometry.
+	// Arranging places a floating container there unless it is fullscreen.
+	struct wlr_fbox floating_box;
 
 	// Used when the view changes to CSD unexpectedly. This will be a non-B_CSD
 	// border which we use to restore when the view returns to SSD.
@@ -212,13 +211,25 @@ void container_set_floating(struct sway_container *container, bool enable);
 
 void container_set_geometry_from_content(struct sway_container *con);
 
-struct wlr_fbox container_floating_get_box(struct sway_container *con);
+/**
+ * Resize a floating container around content of the given size, keeping its
+ * position.
+ */
+void container_floating_set_content_size(struct sway_container *con,
+		double width, double height);
 
+/**
+ * Set a floating container's own geometry and arrange the container.
+ */
 void container_floating_set_box(struct sway_container *con,
 		const struct wlr_fbox *box);
 
-void container_floating_set_content_size(struct sway_container *con,
-		double width, double height);
+/**
+ * Use a non-fullscreen container's current geometry as its floating geometry,
+ * when entering fullscreen or becoming floating without
+ * `container_set_floating`.
+ */
+void container_floating_set_box_from_pending(struct sway_container *con);
 
 /**
  * Determine if the given container is itself floating.
@@ -255,6 +266,9 @@ struct sway_output *container_floating_find_output(struct sway_container *con);
  */
 void container_floating_move_to(struct sway_container *con,
 		double lx, double ly);
+
+void container_floating_move_to_workspace(struct sway_container *con,
+		struct sway_workspace *ws);
 
 /**
  * Move a floating container to the center of the workspace.
