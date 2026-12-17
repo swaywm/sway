@@ -517,8 +517,13 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			arrange_workspace(ws);
 		}
 		free(ws_name);
-		struct sway_container *dst = seat_get_focus_inactive_tiling(seat, ws);
-		destination = dst ? &dst->node : &ws->node;
+		destination = &ws->node;
+		if (ws != old_ws) {
+			struct sway_container *dst = seat_get_focus_inactive_tiling(seat, ws);
+			if (dst) {
+				destination = &dst->node;
+			}
+		}
 	} else if (strcasecmp(argv[0], "output") == 0) {
 		struct sway_output *new_output = output_in_direction(argv[1],
 				old_output, container->pending.x, container->pending.y);
@@ -526,7 +531,15 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			return cmd_results_new(CMD_FAILURE,
 				"Can't find output with name/direction '%s'", argv[1]);
 		}
-		destination = seat_get_focus_inactive(seat, &new_output->node);
+
+		struct sway_workspace *ws = output_get_active_workspace(new_output);
+		if (!sway_assert(ws, "Expected output to have a workspace")) {
+			return cmd_results_new(CMD_FAILURE,
+					"Expected output to have a workspace");
+		}
+
+		destination = ws == old_ws ? &ws->node :
+			seat_get_focus_inactive(seat, &new_output->node);
 	} else if (strcasecmp(argv[0], "mark") == 0) {
 		struct sway_container *dest_con = container_find_mark(argv[1]);
 		if (dest_con == NULL) {
