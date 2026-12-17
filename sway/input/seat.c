@@ -232,11 +232,37 @@ struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
 	return NULL;
 }
 
-struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
-		struct sway_node *node) {
-	struct sway_node *focus = seat_get_focus(seat);
-	while (!node_is_view(node) && node != focus) {
-		struct sway_node *next = seat_get_focus_inactive(seat, node);
+static bool node_has_focus_target(struct sway_seat *seat,
+		struct sway_node *node, struct sway_node *stop) {
+	if (node_is_view(node) || node == stop || node->type == N_WORKSPACE) {
+		return true;
+	}
+
+	struct sway_seat_node *current;
+	wl_list_for_each(current, &seat->focus_stack, link) {
+		if ((node_is_view(current->node) || current->node == stop) &&
+				node_has_ancestor(current->node, node)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static struct sway_node *seat_get_focus_inactive_descend_until(
+		struct sway_seat *seat, struct sway_node *node,
+		struct sway_node *stop) {
+	while (!node_is_view(node) && node != stop) {
+		struct sway_node *next = NULL;
+		struct sway_seat_node *current;
+		wl_list_for_each(current, &seat->focus_stack, link) {
+			if (node_has_ancestor(current->node, node) &&
+					node_has_focus_target(seat, current->node, stop)) {
+				next = current->node;
+				break;
+			}
+		}
+
 		if (!next || next == node) {
 			break;
 		}
@@ -245,6 +271,12 @@ struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
 	}
 
 	return node;
+}
+
+struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
+		struct sway_node *node) {
+	return seat_get_focus_inactive_descend_until(seat, node,
+		seat_get_focus(seat));
 }
 
 static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
@@ -286,12 +318,15 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 		return;
 	}
 
-	// Find new focus_inactive (ie. sibling, or workspace if no siblings left)
+	// Find new focus_inactive (ie. sibling, or workspace if no siblings left).
+	// The destroyed node is already off the focus stack, so the head can be
+	// one of its ancestors: descend past it.
 	struct sway_node *next_focus = NULL;
 	while (next_focus == NULL && parent != NULL) {
-		struct sway_container *con =
-			seat_get_focus_inactive_view(seat, parent);
-		next_focus = con ? &con->node : NULL;
+		next_focus = seat_get_focus_inactive_descend_until(seat, parent, NULL);
+		if (next_focus == parent) {
+			next_focus = NULL;
+		}
 
 		if (next_focus == NULL && parent->type == N_WORKSPACE) {
 			next_focus = parent;
@@ -306,9 +341,9 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 		if (!ws) {
 			return;
 		}
-		struct sway_container *con =
-			seat_get_focus_inactive_view(seat, &ws->node);
-		next_focus = con ? &(con->node) : &(ws->node);
+
+		next_focus =
+			seat_get_focus_inactive_descend_until(seat, &ws->node, NULL);
 	}
 
 	if (next_focus->type == N_WORKSPACE &&
