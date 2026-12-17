@@ -71,13 +71,14 @@ static void restore_workspaces(struct sway_output *output) {
 		// floater re-centered
 		for (int i = 0; i < ws->floating->length; i++) {
 			struct sway_container *floater = ws->floating->items[i];
-			if (floater->pending.width == 0 || floater->pending.height == 0 ||
-					floater->pending.width > output->width ||
-					floater->pending.height > output->height ||
-					floater->pending.x > output->lx + output->width ||
-					floater->pending.y > output->ly + output->height ||
-					floater->pending.x + floater->pending.width < output->lx ||
-					floater->pending.y + floater->pending.height < output->ly) {
+			struct wlr_fbox *box = &floater->floating_box;
+			if (box->width == 0 || box->height == 0 ||
+					box->width > output->width ||
+					box->height > output->height ||
+					box->x > output->lx + output->width ||
+					box->y > output->ly + output->height ||
+					box->x + box->width < output->lx ||
+					box->y + box->height < output->ly) {
 				container_floating_resize_and_center(floater);
 			}
 		}
