@@ -602,11 +602,10 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	// restore focus
 	if (focus == &container->node) {
 		focus = NULL;
-		if (old_parent) {
-			focus = seat_get_focus_inactive(seat, &old_parent->node);
-		}
-		if (!focus && old_ws) {
-			focus = seat_get_focus_inactive(seat, &old_ws->node);
+		if (old_parent && old_parent->pending.children->length) {
+			focus = seat_get_focus_inactive_descend(seat, &old_parent->node);
+		} else if (old_ws) {
+			focus = seat_get_focus_inactive_descend(seat, &old_ws->node);
 		}
 	}
 	seat_set_focus(seat, focus);
