@@ -1188,7 +1188,8 @@ following properties will be included for devices that support them:
 :  Whether tap to click is enabled. It can be _enabled_ or _disabled_
 |- tap_button_map
 :  string
-:  The finger to button mapping in use for tapping. It can be _lmr_ or _lrm_
+:  The finger to button mapping in use for tapping. It can be _lmr_, _lrm_, or
+   _lrn_
 |- three_finger_drag
 :  string
 :  Whether three-finger-drag is enabled. It can be _three_finger_, _four_finger_ or _disabled_
