@@ -935,6 +935,11 @@ static json_object *describe_libinput_device(struct libinput_device *device) {
 		case LIBINPUT_CONFIG_TAP_MAP_LMR:
 			button_map = "lmr";
 			break;
+#if HAVE_LIBINPUT_CONFIG_TAP_MAP_LRN
+		case LIBINPUT_CONFIG_TAP_MAP_LRN:
+			button_map = "lrn";
+			break;
+#endif
 		}
 		json_object_object_add(object, "tap_button_map",
 				json_object_new_string(button_map));
