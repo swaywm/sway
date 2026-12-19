@@ -10,6 +10,9 @@
 #include "sway/criteria.h"
 #include "sway/input/input-manager.h"
 #include "sway/input/seat.h"
+#include "sway/tree/arrange.h"
+#include "sway/tree/container.h"
+#include "sway/tree/root.h"
 #include "sway/tree/view.h"
 #include "stringop.h"
 #include "log.h"
@@ -202,6 +205,99 @@ static void set_config_node(struct sway_node *node, bool node_overridden) {
 	}
 }
 
+/*
+ * Runtime commands which update global decoration state need existing title
+ * bars to pick up the new values. Snapshot the relevant fields and update
+ * containers once after the whole command list. Config loading uses
+ * config_command() instead and must not update containers while reading.
+ */
+enum decoration_invalidation {
+	DECORATION_INVALIDATE_COLORS = 1 << 0,
+	DECORATION_INVALIDATE_TITLE_BAR_TEXT = 1 << 1,
+	DECORATION_INVALIDATE_TITLE_BAR_LAYOUT = 1 << 2,
+	DECORATION_INVALIDATE_LAYOUT = 1 << 3,
+};
+
+struct decoration_config_state {
+	char *font;
+	bool pango_markup;
+	bool show_marks;
+	enum alignment title_align;
+	int titlebar_border_thickness;
+	int titlebar_h_padding;
+	int titlebar_v_padding;
+	struct sway_border_colors border_colors;
+};
+
+static void capture_decoration_config_state(struct decoration_config_state *state) {
+	state->font = config->font ? strdup(config->font) : NULL;
+	state->pango_markup = config->pango_markup;
+	state->show_marks = config->show_marks;
+	state->title_align = config->title_align;
+	state->titlebar_border_thickness = config->titlebar_border_thickness;
+	state->titlebar_h_padding = config->titlebar_h_padding;
+	state->titlebar_v_padding = config->titlebar_v_padding;
+	state->border_colors = config->border_colors;
+}
+
+static uint32_t decoration_config_invalidation(
+		const struct decoration_config_state *before) {
+	uint32_t invalidation = 0;
+
+	bool font_changed = (before->font == NULL || config->font == NULL) ?
+		before->font != config->font : strcmp(before->font, config->font) != 0;
+	if (font_changed || before->pango_markup != config->pango_markup ||
+			before->show_marks != config->show_marks) {
+		invalidation |= DECORATION_INVALIDATE_TITLE_BAR_TEXT;
+	}
+	if (memcmp(&before->border_colors, &config->border_colors,
+			sizeof(config->border_colors)) != 0) {
+		invalidation |= DECORATION_INVALIDATE_COLORS;
+	}
+	if (before->title_align != config->title_align) {
+		invalidation |= DECORATION_INVALIDATE_TITLE_BAR_LAYOUT;
+	}
+	if (before->titlebar_border_thickness != config->titlebar_border_thickness ||
+			before->titlebar_h_padding != config->titlebar_h_padding ||
+			before->titlebar_v_padding != config->titlebar_v_padding) {
+		invalidation |= DECORATION_INVALIDATE_LAYOUT;
+	}
+
+	return invalidation;
+}
+
+static void invalidate_container_iterator(struct sway_container *con, void *data) {
+	uint32_t *invalidation = data;
+
+	if (*invalidation & DECORATION_INVALIDATE_TITLE_BAR_TEXT) {
+		container_update_title_bar(con);
+		return;
+	}
+	if (*invalidation & DECORATION_INVALIDATE_COLORS) {
+		container_update(con);
+	}
+	if (*invalidation & DECORATION_INVALIDATE_TITLE_BAR_LAYOUT) {
+		container_arrange_title_bar(con);
+	}
+}
+
+static void apply_decoration_config_changes(
+		const struct decoration_config_state *before) {
+	uint32_t invalidation = decoration_config_invalidation(before);
+	if (!invalidation) {
+		return;
+	}
+
+	if (invalidation & (DECORATION_INVALIDATE_COLORS |
+			DECORATION_INVALIDATE_TITLE_BAR_TEXT |
+			DECORATION_INVALIDATE_TITLE_BAR_LAYOUT)) {
+		root_for_each_container(invalidate_container_iterator, &invalidation);
+	}
+	if (invalidation & DECORATION_INVALIDATE_LAYOUT) {
+		arrange_root();
+	}
+}
+
 list_t *execute_command(char *_exec, struct sway_seat *seat,
 		struct sway_container *con) {
 	char *cmd;
@@ -226,6 +322,9 @@ list_t *execute_command(char *_exec, struct sway_seat *seat,
 	}
 
 	config->handler_context.seat = seat;
+
+	struct decoration_config_state state;
+	capture_decoration_config_state(&state);
 
 	do {
 		for (; isspace(*head); ++head) {}
@@ -328,6 +427,8 @@ list_t *execute_command(char *_exec, struct sway_seat *seat,
 		free_argv(argc, argv);
 	} while(head);
 cleanup:
+	apply_decoration_config_changes(&state);
+	free(state.font);
 	free(exec);
 	list_free(containers);
 	return res_list;
