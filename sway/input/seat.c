@@ -85,6 +85,13 @@ static void handle_seat_destroy(struct wl_listener *listener, void *data) {
 			link) {
 		seat_node_destroy(seat_node);
 	}
+
+	struct sway_keyboard_shortcuts_inhibitor *sway_inhibitor, *next_inhibitor;
+	wl_list_for_each_safe(sway_inhibitor, next_inhibitor,
+			&seat->keyboard_shortcuts_inhibitors, link) {
+		wlr_keyboard_shortcuts_inhibitor_v1_destroy(sway_inhibitor->inhibitor);
+	}
+
 	sway_input_method_relay_finish(&seat->im_relay);
 	seatop_end(seat);
 	sway_cursor_destroy(seat->cursor);
