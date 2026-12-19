@@ -1139,9 +1139,15 @@ void container_floating_move_to(struct sway_container *con,
 	if (!sway_assert(new_output, "Unable to find any output")) {
 		return;
 	}
+
+	// Only change workspace when moving to another output.
+	if (old_workspace->output == new_output) {
+		return;
+	}
+
 	struct sway_workspace *new_workspace =
 		output_get_active_workspace(new_output);
-	if (new_workspace && old_workspace != new_workspace) {
+	if (new_workspace) {
 		container_detach(con);
 		workspace_add_floating(new_workspace, con);
 		arrange_workspace(old_workspace);
