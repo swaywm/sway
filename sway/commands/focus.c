@@ -233,7 +233,7 @@ static struct sway_node *node_get_in_direction_floating(
 	double furthest_distance = 1;
 	struct sway_container *furthest_con = NULL;
 
-	if (!con->pending.workspace) {
+	if (container_is_scratchpad_hidden(con)) {
 		return NULL;
 	}
 
