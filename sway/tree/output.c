@@ -411,6 +411,10 @@ void output_get_box(struct sway_output *output, struct wlr_box *box) {
 	box->height = output->height;
 }
 
+bool output_is_internal(struct sway_output *output) {
+	return output == root->scratch_output;
+}
+
 static void handle_destroy_non_desktop(struct wl_listener *listener, void *data) {
 	struct sway_output_non_desktop *output =
 		wl_container_of(listener, output, destroy);

@@ -46,7 +46,7 @@ struct sway_container_state {
 
 	enum sway_fullscreen_mode fullscreen_mode;
 
-	struct sway_workspace *workspace; // NULL when hidden in the scratchpad
+	struct sway_workspace *workspace;
 	struct sway_container *parent;    // NULL if container in root of workspace
 	list_t *children;                 // struct sway_container
 
@@ -281,6 +281,8 @@ bool container_is_floating_or_child(struct sway_container *container);
  * container.
  */
 bool container_is_fullscreen_or_child(struct sway_container *container);
+
+bool container_is_fullscreen_global_or_child(struct sway_container *container);
 
 enum sway_container_layout container_parent_layout(struct sway_container *con);
 
