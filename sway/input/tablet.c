@@ -17,6 +17,7 @@ static void handle_pad_tablet_destroy(struct wl_listener *listener, void *data) 
 	struct sway_tablet_pad *pad =
 		wl_container_of(listener, pad, tablet_destroy);
 
+	sway_tablet_pad_set_focus(pad, NULL);
 	pad->tablet = NULL;
 
 	wl_list_remove(&pad->tablet_destroy.link);
@@ -33,8 +34,7 @@ static void attach_tablet_pad(struct sway_tablet_pad *tablet_pad,
 
 	wl_list_remove(&tablet_pad->tablet_destroy.link);
 	tablet_pad->tablet_destroy.notify = handle_pad_tablet_destroy;
-	wl_signal_add(&tablet->seat_device->input_device->wlr_device->events.destroy,
-		&tablet_pad->tablet_destroy);
+	wl_signal_add(&tablet->events.destroy, &tablet_pad->tablet_destroy);
 }
 
 struct sway_tablet *sway_tablet_create(struct sway_seat *seat,
@@ -45,6 +45,7 @@ struct sway_tablet *sway_tablet_create(struct sway_seat *seat,
 		return NULL;
 	}
 
+	wl_signal_init(&tablet->events.destroy);
 	wl_list_insert(&seat->cursor->tablets, &tablet->link);
 
 	device->tablet = tablet;
@@ -97,6 +98,8 @@ void sway_tablet_destroy(struct sway_tablet *tablet) {
 	if (!tablet) {
 		return;
 	}
+
+	wl_signal_emit_mutable(&tablet->events.destroy, tablet);
 	wl_list_remove(&tablet->link);
 	free(tablet);
 }
