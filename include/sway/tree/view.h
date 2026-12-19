@@ -218,6 +218,7 @@ struct sway_xdg_popup {
 	struct wl_listener new_popup;
 	struct wl_listener reposition;
 	struct wl_listener destroy;
+	struct wl_listener scene_tree_destroy;
 };
 
 const char *view_get_title(struct sway_view *view);
