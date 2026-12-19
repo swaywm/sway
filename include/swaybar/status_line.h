@@ -36,6 +36,7 @@ struct status_line {
 	bool started;
 	bool expecting_comma;
 	json_tokener *tokener;
+	json_object *last_json; // last rendered i3bar array
 };
 
 struct status_line *status_line_init(char *cmd);

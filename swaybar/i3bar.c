@@ -257,9 +257,15 @@ bool i3bar_handle_readable(struct status_line *status) {
 	}
 
 	if (last_object) {
+		if (status->last_json && json_object_equal(status->last_json, last_object)) {
+			// identical to what is already shown, skip the redraw
+			json_object_put(last_object);
+			return false;
+		}
 		sway_log(SWAY_DEBUG, "Rendering last received json");
 		i3bar_parse_json(status, last_object);
-		json_object_put(last_object);
+		json_object_put(status->last_json);
+		status->last_json = last_object;
 		return true;
 	} else {
 		return false;
