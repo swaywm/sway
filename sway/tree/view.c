@@ -305,24 +305,6 @@ bool view_inhibit_idle(struct sway_view *view) {
 		|| sway_idle_inhibit_v1_is_active(application_inhibitor);
 }
 
-bool view_ancestor_is_only_visible(struct sway_view *view) {
-	bool only_visible = true;
-	struct sway_container *con = view->container;
-	while (con) {
-		enum sway_container_layout layout = container_parent_layout(con);
-		if (layout != L_TABBED && layout != L_STACKED) {
-			list_t *siblings = container_get_siblings(con);
-			if (siblings && siblings->length > 1) {
-				only_visible = false;
-			}
-		} else {
-			only_visible = true;
-		}
-		con = con->pending.parent;
-	}
-	return only_visible;
-}
-
 static bool view_is_only_visible(struct sway_view *view) {
 	struct sway_container *con = view->container;
 	while (con) {
@@ -843,20 +825,28 @@ void view_map(struct sway_view *view, struct wlr_surface *wlr_surface,
 
 	struct sway_seat *seat = input_manager_current_seat();
 	struct sway_node *node =
-		seat_get_focus_inactive(seat, ws ? &ws->node : &root->node);
+		seat_get_focus_inactive_descend(seat, ws ? &ws->node : &root->node);
 	struct sway_container *target_sibling = NULL;
-	if (node && node->type == N_CONTAINER) {
-		if (container_is_floating(node->sway_container)) {
+	if (node && node->type == N_WORKSPACE) {
+		// The workspace itself is focused: go after its most recently focused
+		// tiling child.
+		target_sibling =
+			seat_get_focus_inactive_tiling(seat, node->sway_workspace);
+		if (target_sibling) {
+			target_sibling = container_toplevel_ancestor(target_sibling);
+		}
+	} else if (node && node->type == N_CONTAINER) {
+		if (container_is_floating(node->sway_container) ||
+				(node != seat_get_focus(seat) &&
+				container_is_floating_or_child(node->sway_container))) {
 			// If we're about to launch the view into the floating container, then
-			// launch it as a tiled view instead.
+			// launch it as a tiled view instead. Only a focused window in a
+			// floating split gets a sibling there.
 			if (ws) {
 				target_sibling = seat_get_focus_inactive_tiling(seat, ws);
 				if (target_sibling) {
-					struct sway_container *con =
-						seat_get_focus_inactive_view(seat, &target_sibling->node);
-					if (con)  {
-						target_sibling = con;
-					}
+					target_sibling = seat_get_focus_inactive_descend(seat,
+						&target_sibling->node)->sway_container;
 				}
 			} else {
 				ws = seat_get_last_known_workspace(seat);
@@ -905,6 +895,9 @@ void view_map(struct sway_view *view, struct wlr_surface *wlr_surface,
 		view->container->pending.border = config->floating_border;
 		view->container->pending.border_thickness = config->floating_border_thickness;
 		container_set_floating(view->container, true);
+		// `container_set_floating` reaps the split that
+		// `config->default_layout` may have wrapped `view->container` in.
+		container = view->container;
 	} else {
 		view->container->pending.border = config->border;
 		view->container->pending.border_thickness = config->border_thickness;
