@@ -151,6 +151,12 @@ struct cmd_results *cmd_layout(int argc, char **argv) {
 				struct sway_container *parent = container->pending.parent;
 				container_replace(container, child);
 				container_begin_destroy(container);
+				if (root->fullscreen_global) {
+					arrange_root();
+				} else {
+					arrange_workspace(workspace);
+				}
+
 				container = parent;
 			}
 		}
