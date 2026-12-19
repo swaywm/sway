@@ -256,7 +256,7 @@ static bool output_can_tear(struct sway_output *output) {
 		return false;
 	}
 
-	struct sway_container *fullscreen_con = root->fullscreen_global;
+	struct sway_container *fullscreen_con = root->current.fullscreen_global;
 	if (!fullscreen_con) {
 		fullscreen_con = workspace->current.fullscreen;
 	}

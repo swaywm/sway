@@ -12,6 +12,10 @@
 
 extern struct sway_root *root;
 
+struct sway_root_state {
+	struct sway_container *fullscreen_global;
+};
+
 struct sway_root {
 	struct sway_node node;
 	struct wlr_output_layout *output_layout;
@@ -68,6 +72,8 @@ struct sway_root {
 	struct sway_output *fallback_output;
 
 	struct sway_container *fullscreen_global;
+
+	struct sway_root_state current;
 
 	struct {
 		struct wl_signal new_node;
