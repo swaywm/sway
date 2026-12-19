@@ -307,40 +307,67 @@ static struct cmd_results *focus_mode(struct sway_workspace *ws,
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
 
+static struct sway_output *focus_output_in_direction(
+		struct sway_workspace *ws, enum wlr_direction direction) {
+	struct sway_output *output = output_get_in_direction(ws->output, direction);
+
+	if (!output) {
+		int center_lx = ws->output->lx + ws->output->width / 2;
+		int center_ly = ws->output->ly + ws->output->height / 2;
+		struct wlr_output *target = wlr_output_layout_farthest_output(
+				root->output_layout, opposite_direction(direction),
+				ws->output->wlr_output, center_lx, center_ly);
+		if (target) {
+			output = output_from_wlr_output(target);
+		}
+	}
+	return output;
+}
+
+static struct sway_output *focus_output_resolve(const char *name, void *data) {
+	struct sway_workspace *ws = data;
+	struct sway_output *output = output_by_name_or_id(name);
+	enum wlr_direction direction;
+	if (!output && ws && parse_direction(name, &direction)) {
+		output = focus_output_in_direction(ws, direction);
+	}
+	return output;
+}
+
 static struct cmd_results *focus_output(struct sway_seat *seat,
 		int argc, char **argv) {
 	if (!argc) {
 		return cmd_results_new(CMD_INVALID,
 			"Expected 'focus output <direction|name>'.");
 	}
+	struct sway_workspace *ws = seat_get_focused_workspace(seat);
 	char *identifier = join_args(argv, argc);
-	struct sway_output *output = output_by_name_or_id(identifier);
+	bool nonprimary = strcasecmp(identifier, "nonprimary") == 0;
+	struct sway_output *output =
+		nonprimary ? NULL : output_by_name_or_id(identifier);
 
-	if (!output) {
+	if (!output && (nonprimary || argc > 1)) {
+		// A list of outputs: cycle through it
+		output = output_list_find_next(ws ? ws->output : NULL,
+				argc, argv, focus_output_resolve, ws);
+		if (!output) {
+			free(identifier);
+			return cmd_results_new(CMD_INVALID,
+				"There is no output with that name.");
+		}
+	} else if (!output) {
 		enum wlr_direction direction;
 		if (!parse_direction(identifier, &direction)) {
 			free(identifier);
 			return cmd_results_new(CMD_INVALID,
 				"There is no output with that name.");
 		}
-		struct sway_workspace *ws = seat_get_focused_workspace(seat);
 		if (!ws) {
 			free(identifier);
 			return cmd_results_new(CMD_FAILURE,
 				"No focused workspace to base directions off of.");
 		}
-		output = output_get_in_direction(ws->output, direction);
-
-		if (!output) {
-			int center_lx = ws->output->lx + ws->output->width / 2;
-			int center_ly = ws->output->ly + ws->output->height / 2;
-			struct wlr_output *target = wlr_output_layout_farthest_output(
-					root->output_layout, opposite_direction(direction),
-					ws->output->wlr_output, center_lx, center_ly);
-			if (target) {
-				output = output_from_wlr_output(target);
-			}
-		}
+		output = focus_output_in_direction(ws, direction);
 	}
 
 	free(identifier);

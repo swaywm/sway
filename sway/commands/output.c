@@ -22,6 +22,7 @@ static const struct cmd_handler output_handlers[] = {
 	{ "pos", output_cmd_position },
 	{ "position", output_cmd_position },
 	{ "power", output_cmd_power },
+	{ "primary", output_cmd_primary },
 	{ "render_bit_depth", output_cmd_render_bit_depth },
 	{ "res", output_cmd_mode },
 	{ "resolution", output_cmd_mode },
@@ -44,6 +45,15 @@ struct cmd_results *cmd_output(int argc, char **argv) {
 	if (strcasecmp(argv[0], root->fallback_output->wlr_output->name) == 0) {
 		return cmd_results_new(CMD_FAILURE,
 				"Refusing to configure the no op output");
+	}
+
+	// Which outputs these names stand for depends on the output
+	// configuration, so they can't be configured themselves.
+	if (strcasecmp(argv[0], "primary") == 0 ||
+			strcasecmp(argv[0], "nonprimary") == 0) {
+		return cmd_results_new(CMD_INVALID,
+				"Output '%s' can't be configured, name the output instead",
+				argv[0]);
 	}
 
 	struct output_config *output = NULL;
