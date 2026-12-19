@@ -12,12 +12,7 @@ struct cmd_results *cmd_hide_edge_borders(int argc, char **argv) {
 		return error;
 	}
 
-	bool hide_lone_tab = false;
-	if (strcmp(*argv, "--i3") == 0) {
-		hide_lone_tab = true;
-		++argv;
-		--argc;
-	}
+	bool hide_lone_tab = maybe_consume_flag(&argc, &argv, "--i3");
 
 	if (!argc) {
 		return cmd_results_new(CMD_INVALID, "%s", expected_syntax);

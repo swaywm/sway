@@ -114,21 +114,21 @@ static struct cmd_results *cmd_bind_or_unbind_gesture(int argc, char **argv, boo
 	binding->input = strdup("*");
 
 	bool warn = true;
+	const char *input;
 
 	// Handle flags
 	while (argc > 0) {
-		if (strcmp("--exact", argv[0]) == 0) {
+		if (maybe_consume_flag(&argc, &argv, "--exact")) {
 			binding->flags |= BINDING_EXACT;
-		} else if (strcmp("--no-warn", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--no-warn")) {
 			warn = false;
-		} else if (has_prefix(argv[0], "--input-device=")) {
+		} else if (maybe_consume_flag_arg(&argc, &argv,
+				"--input-device", &input)) {
 			free(binding->input);
-			binding->input = strdup(argv[0] + strlen("--input-device="));
+			binding->input = strdup(input);
 		} else {
 			break;
 		}
-		argv++;
-		argc--;
 	}
 
 	if (argc < minargs) {

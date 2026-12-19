@@ -349,37 +349,37 @@ static struct cmd_results *cmd_bindsym_or_bindcode(int argc, char **argv,
 
 	bool exclude_titlebar = false;
 	bool warn = true;
+	const char *input;
 
 	while (argc > 0) {
-		if (strcmp("--release", argv[0]) == 0) {
+		if (maybe_consume_flag(&argc, &argv, "--release")) {
 			binding->flags |= BINDING_RELEASE;
-		} else if (strcmp("--locked", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--locked")) {
 			binding->flags |= BINDING_LOCKED;
-		} else if (strcmp("--inhibited", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--inhibited")) {
 			binding->flags |= BINDING_INHIBITED;
-		} else if (strcmp("--whole-window", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--whole-window")) {
 			binding->flags |= BINDING_BORDER | BINDING_CONTENTS | BINDING_TITLEBAR;
-		} else if (strcmp("--border", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--border")) {
 			binding->flags |= BINDING_BORDER;
-		} else if (strcmp("--to-code", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--to-code")) {
 			if (!bindcode) {
 				binding->flags |= BINDING_CODE;
 			}
-		} else if (strcmp("--exclude-titlebar", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--exclude-titlebar")) {
 			exclude_titlebar = true;
-		} else if (has_prefix(argv[0], "--input-device=")) {
+		} else if (maybe_consume_flag_arg(&argc, &argv,
+				"--input-device", &input)) {
 			free(binding->input);
-			binding->input = strdup(argv[0] + strlen("--input-device="));
+			binding->input = strdup(input);
 			strip_quotes(binding->input);
-		} else if (strcmp("--no-warn", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--no-warn")) {
 			warn = false;
-		} else if (strcmp("--no-repeat", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--no-repeat")) {
 			binding->flags |= BINDING_NOREPEAT;
 		} else {
 			break;
 		}
-		argv++;
-		argc--;
 	}
 	if (binding->flags & (BINDING_BORDER | BINDING_CONTENTS | BINDING_TITLEBAR)
 			|| exclude_titlebar) {
@@ -512,17 +512,15 @@ struct cmd_results *cmd_bind_or_unbind_switch(int argc, char **argv,
 
 	// Handle flags
 	while (argc > 0) {
-		if (strcmp("--locked", argv[0]) == 0) {
+		if (maybe_consume_flag(&argc, &argv, "--locked")) {
 			binding->flags |= BINDING_LOCKED;
-		} else if (strcmp("--no-warn", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--no-warn")) {
 			warn = false;
-		} else if (strcmp("--reload", argv[0]) == 0) {
+		} else if (maybe_consume_flag(&argc, &argv, "--reload")) {
 			binding->flags |= BINDING_RELOAD;
 		} else {
 			break;
 		}
-		argv++;
-		argc--;
 	}
 
 	if (argc < minargs) {
