@@ -1070,22 +1070,40 @@ bool seat_is_input_allowed(struct sway_seat *seat,
 	return true;
 }
 
-static void send_unfocus(struct sway_container *con, void *data) {
+static void send_unfocus(struct sway_container *con) {
 	if (con->view) {
 		view_close_popups(con->view);
 		view_set_activated(con->view, false);
 	}
 }
 
-// Unfocus the container and any children (eg. when leaving `focus parent`)
-static void seat_send_unfocus(struct sway_node *node, struct sway_seat *seat) {
+// Unfocus `con` if it loses focus to `data`, the new focus: if it is neither
+// the new focus nor inside it.
+static void send_unfocus_if_losing_focus(struct sway_container *con,
+		void *data) {
+	struct sway_container *focus = data;
+	if (focus && (con == focus || container_has_ancestor(con, focus))) {
+		return;
+	}
+
+	send_unfocus(con);
+}
+
+// Unfocus `node`, the previous focus, ahead of focusing the container `focus`.
+// `focus` is NULL when no container gains focus, such as when a workspace
+// does: we don't activate the views of a focused workspace, so all of them
+// are unfocused.
+static void seat_send_unfocus(struct sway_seat *seat, struct sway_node *node,
+		struct sway_container *focus) {
 	sway_cursor_constrain(seat->cursor, NULL);
 	wlr_seat_keyboard_notify_clear_focus(seat->wlr_seat);
 	if (node->type == N_WORKSPACE) {
-		workspace_for_each_container(node->sway_workspace, send_unfocus, seat);
+		workspace_for_each_container(node->sway_workspace,
+			send_unfocus_if_losing_focus, focus);
 	} else {
-		send_unfocus(node->sway_container, seat);
-		container_for_each_child(node->sway_container, send_unfocus, seat);
+		send_unfocus(node->sway_container);
+		container_for_each_child(node->sway_container,
+			send_unfocus_if_losing_focus, focus);
 	}
 }
 
@@ -1135,7 +1153,7 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 	}
 
 	if (node == NULL) {
-		seat_send_unfocus(last_focus, seat);
+		seat_send_unfocus(seat, last_focus, NULL);
 		sway_input_method_relay_set_focus(&seat->im_relay, NULL);
 		seat->has_focus = false;
 		return;
@@ -1167,7 +1185,7 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *n
 
 	// Unfocus the previous focus
 	if (last_focus) {
-		seat_send_unfocus(last_focus, seat);
+		seat_send_unfocus(seat, last_focus, container);
 		node_set_dirty(last_focus);
 		struct sway_node *parent = node_get_parent(last_focus);
 		if (parent) {
@@ -1285,7 +1303,7 @@ void seat_set_focus_surface(struct sway_seat *seat,
 		struct wlr_surface *surface, bool unfocus) {
 	if (seat->has_focus && unfocus) {
 		struct sway_node *focus = seat_get_focus(seat);
-		seat_send_unfocus(focus, seat);
+		seat_send_unfocus(seat, focus, NULL);
 		node_set_dirty(focus);
 		seat->has_focus = false;
 	}
