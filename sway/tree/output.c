@@ -199,7 +199,6 @@ static void evacuate_sticky(struct sway_workspace *old_ws,
 		container_floating_move_to_center(sticky);
 		ipc_event_window(sticky, "move");
 	}
-	workspace_detect_urgent(new_ws);
 }
 
 static void output_evacuate(struct sway_output *output) {

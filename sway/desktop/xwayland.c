@@ -107,6 +107,7 @@ static void unmanaged_handle_unmap(struct wl_listener *listener, void *data) {
 			// Hack to get seat to re-focus the return value of get_focus
 			seat_set_focus(seat, NULL);
 			seat_set_focus(seat, previous);
+			transaction_commit_dirty();
 		}
 	}
 }
@@ -785,6 +786,7 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	}
 	if (view->allow_request_urgent) {
 		view_set_urgent(view, hints_urgency);
+		transaction_commit_dirty();
 	}
 }
 
