@@ -679,8 +679,8 @@ static struct sway_workspace *select_workspace(struct sway_view *view) {
 		return node->sway_container->pending.workspace;
 	}
 
-	// When there's no outputs connected, the above should match a workspace on
-	// the noop output.
+	// While no output is enabled, the fallback output always has a
+	// workspace, so the above should have found one.
 	sway_assert(false, "Expected to find a workspace");
 	return NULL;
 }
