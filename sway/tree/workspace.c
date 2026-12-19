@@ -733,10 +733,8 @@ bool workspace_switch(struct sway_workspace *workspace) {
 
 	sway_log(SWAY_DEBUG, "Switching to workspace %p:%s",
 		workspace, workspace->name);
-	struct sway_node *next = seat_get_focus_inactive(seat, &workspace->node);
-	if (next == NULL) {
-		next = &workspace->node;
-	}
+	struct sway_node *next =
+		seat_get_focus_inactive_descend(seat, &workspace->node);
 	seat_set_focus(seat, next);
 	arrange_workspace(workspace);
 	return true;
@@ -999,7 +997,14 @@ bool workspace_has_single_visible_container(struct sway_workspace *ws) {
 	struct sway_container *focus =
 		seat_get_focus_inactive_tiling(seat, ws);
 	if (focus && !focus->view) {
-		focus = seat_get_focus_inactive_view(seat, &focus->node);
+		struct sway_seat_node *current;
+		wl_list_for_each(current, &seat->focus_stack, link) {
+			struct sway_node *node = current->node;
+			if (node_is_view(node) && node_has_ancestor(node, &focus->node)) {
+				focus = node->sway_container;
+				break;
+			}
+		}
 	}
 	return (focus && focus->view && view_ancestor_is_only_visible(focus->view));
 }

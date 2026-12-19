@@ -141,7 +141,7 @@ void root_scratchpad_add_container(struct sway_container *con, struct sway_works
 			arrange_workspace(workspace);
 			new_focus = seat_get_focus_inactive(seat, &workspace->node);
 		}
-		seat_set_focus(seat, new_focus);
+		seat_set_focus(seat, seat_get_focus_inactive_descend(seat, new_focus));
 	}
 
 	ipc_event_window(con, "move");
