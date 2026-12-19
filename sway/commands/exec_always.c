@@ -19,6 +19,13 @@ struct cmd_results *cmd_exec_validate(int argc, char **argv) {
 	if ((error = checkarg(argc, argv[-1], EXPECTED_AT_LEAST, 1))) {
 		return error;
 	}
+
+	if (strcmp(argv[0], "--no-startup-id") == 0) {
+		if ((error = checkarg(argc - 1, argv[-1], EXPECTED_AT_LEAST, 1))) {
+			return error;
+		}
+	}
+
 	if (!config->active || config->validating) {
 		return cmd_results_new(CMD_DEFER, NULL);
 	}
@@ -26,15 +33,11 @@ struct cmd_results *cmd_exec_validate(int argc, char **argv) {
 }
 
 struct cmd_results *cmd_exec_process(int argc, char **argv) {
-	struct cmd_results *error = NULL;
 	char *cmd = NULL;
 	bool no_startup_id = false;
 	if (strcmp(argv[0], "--no-startup-id") == 0) {
 		no_startup_id = true;
 		--argc; ++argv;
-		if ((error = checkarg(argc, argv[-1], EXPECTED_AT_LEAST, 1))) {
-			return error;
-		}
 	}
 
 	if (argc == 1 && (argv[0][0] == '\'' || argv[0][0] == '"')) {
