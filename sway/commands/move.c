@@ -104,7 +104,11 @@ static void workspace_focus_fullscreen(struct sway_workspace *workspace) {
 		if (focus_ws == workspace) {
 			struct sway_node *new_focus =
 				seat_get_focus_inactive(seat, &workspace->fullscreen->node);
-			seat_set_raw_focus(seat, new_focus);
+			if (seat->workspace == workspace) {
+				seat_set_focus(seat, new_focus);
+			} else {
+				seat_set_raw_focus(seat, new_focus);
+			}
 		}
 	}
 }
@@ -244,7 +248,8 @@ static void container_move_to_container(struct sway_container *container,
 			|| container_has_ancestor(destination, container)) {
 		return;
 	}
-	if (container_is_floating(container)) {
+	if (container_is_floating(container)
+			|| container_is_floating(destination)) {
 		container_move_to_workspace(container, destination->pending.workspace);
 		return;
 	}
