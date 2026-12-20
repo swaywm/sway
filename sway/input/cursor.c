@@ -1369,19 +1369,6 @@ void sway_cursor_constrain(struct sway_cursor *cursor,
 
 	cursor->active_confine_requires_warp = true;
 
-	// FIXME: Big hack, stolen from wlr_pointer_constraints_v1.c:121.
-	// This is necessary because the focus may be set before the surface
-	// has finished committing, which means that warping won't work properly,
-	// since this code will be run *after* the focus has been set.
-	// That is why we duplicate the code here.
-	if (pixman_region32_not_empty(&constraint->current.region)) {
-		pixman_region32_intersect(&constraint->region,
-			&constraint->surface->input_region, &constraint->current.region);
-	} else {
-		pixman_region32_copy(&constraint->region,
-			&constraint->surface->input_region);
-	}
-
 	check_constraint_region(cursor);
 
 	wlr_pointer_constraint_v1_send_activated(constraint);
