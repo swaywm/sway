@@ -851,6 +851,16 @@ static void handle_constraint_commit(struct wl_listener *listener,
 		void *data) {
 	struct sway_cursor *cursor =
 		wl_container_of(listener, cursor, constraint_commit);
+	struct wlr_pointer_constraint_v1 *constraint = cursor->active_constraint;
+
+	// An empty confinement region would block all motion, so unconfine.
+	if (constraint->type == WLR_POINTER_CONSTRAINT_V1_CONFINED &&
+			pixman_region32_empty(&constraint->region)) {
+		sway_cursor_constrain(cursor, NULL);
+		if (!cursor->active_constraint) {
+			return;
+		}
+	}
 
 	check_constraint_region(cursor);
 }
@@ -1349,6 +1359,11 @@ void sway_cursor_constrain(struct sway_cursor *cursor,
 
 	if (cursor->active_constraint == constraint) {
 		return;
+	}
+
+	// The pointer can never be inside an empty region.
+	if (constraint && pixman_region32_empty(&constraint->region)) {
+		constraint = NULL;
 	}
 
 	wl_list_remove(&cursor->constraint_commit.link);
