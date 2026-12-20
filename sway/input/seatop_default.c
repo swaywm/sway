@@ -537,6 +537,10 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 
 static void check_focus_follows_mouse(struct sway_seat *seat,
 		struct seatop_default_event *e, struct sway_node *hovered_node) {
+	if (wlr_seat_keyboard_has_grab(seat->wlr_seat) && !seat->wlr_seat->drag) {
+		return;
+	}
+
 	struct sway_node *focus = seat_get_focus(seat);
 
 	// This is the case if a layer-shell surface is hovered.

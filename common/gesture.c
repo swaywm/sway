@@ -134,7 +134,7 @@ static char *gesture_directions_to_string(uint32_t directions) {
 	char *result = NULL;
 
 	for (uint8_t bit = 0; bit < 32; bit++) {
-		uint32_t masked = directions & (1 << bit);
+		uint32_t masked = directions & (1u << bit);
 		if (masked) {
 			const char *name = gesture_direction_string(masked);
 
