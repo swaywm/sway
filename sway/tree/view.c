@@ -485,11 +485,11 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 			seat_set_focus_container(seat, view->container);
 			container_raise_floating(view->container);
 		} else {
-			view_set_urgent(view, true);
+			view_request_urgent(view);
 		}
 		break;
 	case FOWA_URGENT:
-		view_set_urgent(view, true);
+		view_request_urgent(view);
 		break;
 	case FOWA_FOCUS:
 		if (container_is_scratchpad_hidden_or_child(view->container)) {
@@ -506,7 +506,8 @@ void view_request_activate(struct sway_view *view, struct sway_seat *seat) {
 }
 
 void view_request_urgent(struct sway_view *view) {
-	if (config->focus_on_window_activation != FOWA_NONE) {
+	if (config->focus_on_window_activation != FOWA_NONE &&
+			view->allow_request_urgent) {
 		view_set_urgent(view, true);
 	}
 }
