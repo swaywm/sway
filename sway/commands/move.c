@@ -801,10 +801,14 @@ static const char expected_position_syntax[] =
 
 static struct cmd_results *cmd_move_to_position(int argc, char **argv) {
 	struct sway_container *container = config->handler_context.container;
-	if (!container || !container_is_floating(container)) {
+	if (!container || !container_is_floating_or_child(container) ||
+			(container->pending.parent &&
+			container_is_scratchpad_hidden_or_child(container))) {
 		return cmd_results_new(CMD_FAILURE, "Only floating containers "
 				"can be moved to an absolute position");
 	}
+
+	container = container_toplevel_ancestor(container);
 
 	if (!argc) {
 		return cmd_results_new(CMD_INVALID, "%s", expected_position_syntax);
