@@ -1051,6 +1051,7 @@ void sway_cursor_destroy(struct sway_cursor *cursor) {
 
 	wlr_xcursor_manager_destroy(cursor->xcursor_manager);
 	wlr_cursor_destroy(cursor->cursor);
+	pixman_region32_fini(&cursor->confine);
 	free(cursor);
 }
 
@@ -1071,6 +1072,7 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
 
 	cursor->seat = seat;
 	wlr_cursor_attach_output_layout(wlr_cursor, root->output_layout);
+	pixman_region32_init(&cursor->confine);
 
 	cursor->hide_source = wl_event_loop_add_timer(server.wl_event_loop,
 			hide_notify, cursor);
