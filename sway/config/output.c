@@ -686,6 +686,7 @@ static bool finalize_output_config(struct output_config *oc, struct sway_output 
 
 	output->max_render_time = oc && oc->max_render_time > 0 ? oc->max_render_time : 0;
 	output->allow_tearing = oc && oc->allow_tearing > 0;
+	output->adaptive_sync_fullscreen = oc && oc->adaptive_sync == 2;
 	output->hdr = applied->image_description != NULL;
 
 	return true;

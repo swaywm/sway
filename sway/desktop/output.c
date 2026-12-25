@@ -267,6 +267,31 @@ static bool output_can_tear(struct sway_output *output) {
 	return false;
 }
 
+// `adaptive_sync fullscreen`: follow whether something is fullscreen here.
+static void output_update_adaptive_sync(struct sway_output *output,
+		struct wlr_output_state *pending) {
+	struct wlr_output *wlr_output = output->wlr_output;
+	struct sway_workspace *workspace = output->current.active_workspace;
+	if (!output->adaptive_sync_fullscreen || !workspace ||
+			!wlr_output->adaptive_sync_supported) {
+		return;
+	}
+
+	bool want = root->fullscreen_global || workspace->current.fullscreen;
+	bool enabled = wlr_output->adaptive_sync_status ==
+		WLR_OUTPUT_ADAPTIVE_SYNC_ENABLED;
+	if (want == enabled) {
+		return;
+	}
+
+	wlr_output_state_set_adaptive_sync_enabled(pending, want);
+	if (!wlr_output_test_state(wlr_output, pending)) {
+		sway_log(SWAY_DEBUG, "Output test failed on '%s', leaving adaptive sync as is",
+			wlr_output->name);
+		pending->committed &= ~WLR_OUTPUT_STATE_ADAPTIVE_SYNC_ENABLED;
+	}
+}
+
 static int output_repaint_timer_handler(void *data) {
 	struct sway_output *output = data;
 
@@ -292,6 +317,9 @@ static int output_repaint_timer_handler(void *data) {
 		wlr_output_state_finish(&pending);
 		return 0;
 	}
+
+	// Before tearing: a flip that changes VRR may have to be synced.
+	output_update_adaptive_sync(output, &pending);
 
 	if (output_can_tear(output)) {
 		pending.tearing_page_flip = true;

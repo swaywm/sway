@@ -154,7 +154,10 @@ must be separated by one space. For example:
 	This setting only has an effect on Wayland and DRM backends, as support for
 	presentation timestamps and predicted output refresh rate is required.
 
-*output* <name> adaptive_sync on|off|toggle
+*output* <name> adaptive_sync on|off|toggle|fullscreen
+	_fullscreen_ enables adaptive sync only while a window on the output is
+	fullscreen.
+
 	Enables or disables adaptive synchronization (often referred to as Variable
 	Refresh Rate, or by the vendor-specific names FreeSync/G-Sync).
 

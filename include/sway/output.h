@@ -71,6 +71,7 @@ struct sway_output {
 	struct wl_event_source *repaint_timer;
 
 	bool allow_tearing;
+	bool adaptive_sync_fullscreen;
 	bool hdr;
 };
 
