@@ -88,7 +88,12 @@ struct cmd_results *cmd_border(int argc, char **argv) {
 				"or 'border pixel <px>'");
 	}
 	if (argc == 2) {
-		container->pending.border_thickness = atoi(argv[1]);
+		int thickness = atoi(argv[1]);
+		if (thickness < 0) {
+			thickness = container_is_floating(container) ?
+				config->floating_border_thickness : config->border_thickness;
+		}
+		container->pending.border_thickness = thickness;
 	}
 
 	if (container_is_floating(container)) {
