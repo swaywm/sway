@@ -735,18 +735,14 @@ static void handle_foreign_activate_request(
 	struct sway_view *view = wl_container_of(
 			listener, view, foreign_activate_request);
 	struct wlr_foreign_toplevel_handle_v1_activated_event *event = data;
-	struct sway_seat *seat;
-	wl_list_for_each(seat, &server.input->seats, link) {
-		if (seat->wlr_seat == event->seat) {
-			if (container_is_scratchpad_hidden_or_child(view->container)) {
-				root_scratchpad_show(view->container);
-			}
-			seat_set_focus_container(seat, view->container);
-			seat_consider_warp_to_focus(seat);
-			container_raise_floating(view->container);
-			break;
-		}
+	struct sway_seat *seat = event->seat->data;
+	if (container_is_scratchpad_hidden_or_child(view->container)) {
+		root_scratchpad_show(view->container);
 	}
+
+	seat_set_focus_container(seat, view->container);
+	seat_consider_warp_to_focus(seat);
+	container_raise_floating(view->container);
 	transaction_commit_dirty();
 }
 
@@ -767,7 +763,7 @@ static void handle_foreign_fullscreen_request(
 	if (event->fullscreen && event->output && event->output->data) {
 		struct sway_output *output = event->output->data;
 		struct sway_workspace *ws = output_get_active_workspace(output);
-		if (ws && !container_is_scratchpad_hidden(view->container)) {
+		if (ws && !container_is_scratchpad_hidden_or_child(view->container)) {
 			if (container_is_floating(view->container)) {
 				workspace_add_floating(ws, view->container);
 			} else {

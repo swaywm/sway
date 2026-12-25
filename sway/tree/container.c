@@ -1155,6 +1155,7 @@ void container_floating_move_to(struct sway_container *con,
 		}
 		workspace_detect_urgent(old_workspace);
 		workspace_detect_urgent(new_workspace);
+		ipc_event_window(con, "move");
 	}
 }
 
@@ -1752,7 +1753,8 @@ int container_squash(struct sway_container *con) {
 	int idx = container_sibling_index(con);
 	int change = 0;
 	if (container_is_squashable(con, child)) {
-		// con and child are a redundant H/V pair. Destroy them.
+		// con and child are a redundant H/V pair. Destroy them, moving
+		// the grandchildren in front of con in their original order.
 		while (child->pending.children->length) {
 			struct sway_container *current = child->pending.children->items[0];
 			container_detach(current);
@@ -1761,6 +1763,7 @@ int container_squash(struct sway_container *con) {
 			} else {
 				workspace_insert_tiling_direct(con->pending.workspace, current, idx);
 			}
+			idx++;
 			change++;
 		}
 		// This will also destroy con because child was its only child

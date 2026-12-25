@@ -50,6 +50,12 @@ static void handle_touch_motion(struct sway_seat *seat,
 		event->touch_id, sx, sy);
 }
 
+static void touch_point_event_destroy(
+		struct seatop_touch_point_event *point_event) {
+	wl_list_remove(&point_event->link);
+	free(point_event);
+}
+
 static void handle_touch_up(struct sway_seat *seat,
 		struct wlr_touch_up_event *event) {
 	struct seatop_down_event *e = seat->seatop_data;
@@ -57,8 +63,7 @@ static void handle_touch_up(struct sway_seat *seat,
 
 	wl_list_for_each_safe(point_event, tmp, &e->point_events, link) {
 		if (point_event->touch_id == event->touch_id) {
-			wl_list_remove(&point_event->link);
-			free(point_event);
+			touch_point_event_destroy(point_event);
 			break;
 		}
 	}
@@ -111,8 +116,7 @@ static void handle_touch_cancel(struct sway_seat *seat,
 
 	wl_list_for_each_safe(point_event, tmp, &e->point_events, link) {
 		if (point_event->touch_id == event->touch_id) {
-			wl_list_remove(&point_event->link);
-			free(point_event);
+			touch_point_event_destroy(point_event);
 			break;
 		}
 	}
@@ -205,6 +209,11 @@ static void handle_unref(struct sway_seat *seat, struct sway_container *con) {
 static void handle_end(struct sway_seat *seat) {
 	struct seatop_down_event *e = seat->seatop_data;
 	wl_list_remove(&e->surface_destroy.link);
+
+	struct seatop_touch_point_event *point_event, *tmp;
+	wl_list_for_each_safe(point_event, tmp, &e->point_events, link) {
+		touch_point_event_destroy(point_event);
+	}
 }
 
 static const struct sway_seatop_impl seatop_impl = {
