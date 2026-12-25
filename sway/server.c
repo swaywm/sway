@@ -63,6 +63,7 @@
 #include "sway/server.h"
 #include "sway/input/cursor.h"
 #include "sway/tree/root.h"
+#include "sway/throttle.h"
 #include "sway/tree/workspace.h"
 
 #if WLR_HAS_XWAYLAND
@@ -328,6 +329,7 @@ bool server_init(struct sway_server *server) {
 		sway_log(SWAY_ERROR, "Failed to create compositor");
 		return false;
 	}
+	throttle_init();
 
 	if (!wlr_subcompositor_create(server->wl_display)) {
 		sway_log(SWAY_ERROR, "Failed to create subcompositor");
@@ -753,6 +755,7 @@ void server_fini(struct sway_server *server) {
 		wl_list_remove(&server->drm_lease_request.link);
 	}
 #endif
+	throttle_finish();
 	wl_list_remove(&server->tearing_control_new_object.link);
 	wl_list_remove(&server->xdg_activation_v1_request_activate.link);
 	wl_list_remove(&server->xdg_activation_v1_new_token.link);

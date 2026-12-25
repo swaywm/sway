@@ -121,6 +121,7 @@ struct sway_view {
 	} events;
 
 	int max_render_time; // In milliseconds
+	int max_fps; // Limit while unfocused or hidden, 0 for none
 
 	enum seat_config_shortcuts_inhibit shortcuts_inhibit;
 
