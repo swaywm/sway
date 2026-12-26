@@ -53,6 +53,14 @@ struct wlr_layer_surface_v1 *toplevel_layer_surface_from_surface(
 	} while (true);
 }
 
+bool layer_surface_accepts_focus(struct wlr_layer_surface_v1 *layer) {
+	// xdg-shell requires a popup's parent to be mapped first, but GTK 4
+	// maps popovers before their layer surface and no other compositor
+	// rejects that. So a popup can be mapped while `layer` is not, and only
+	// a mapped `layer` may become `seat->focused_layer`.
+	return layer->current.keyboard_interactive && layer->surface->mapped;
+}
+
 static void arrange_surface(struct sway_output *output, const struct wlr_box *full_area,
 		struct wlr_box *usable_area, struct wlr_scene_tree *tree, bool exclusive) {
 	struct wlr_scene_node *node;
