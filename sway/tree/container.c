@@ -952,6 +952,35 @@ void container_set_resizing(struct sway_container *con, bool resizing) {
 	}
 }
 
+void container_focus_above(struct sway_seat *seat,
+		struct sway_container *con, struct sway_container *ancestor) {
+	struct sway_seat_node *con_node = NULL, *ancestor_node = NULL;
+	struct sway_seat_node *current;
+	wl_list_for_each(current, &seat->focus_stack, link) {
+		if (current->node == &con->node) {
+			if (!ancestor_node) {
+				// `con` already ranks above them.
+				return;
+			}
+
+			con_node = current;
+		} else if (!ancestor_node && (current->node == &ancestor->node ||
+				node_has_ancestor(current->node, &ancestor->node))) {
+			ancestor_node = current;
+		}
+	}
+
+	if (!con_node || !ancestor_node) {
+		return;
+	}
+
+	bool focused = seat_get_focus(seat) == ancestor_node->node;
+	wl_list_remove(&con_node->link);
+	wl_list_insert(focused ? &ancestor_node->link : ancestor_node->link.prev,
+		&con_node->link);
+	seat_keep_focus_workspace(seat);
+}
+
 void container_set_floating(struct sway_container *container, bool enable) {
 	if (container_is_floating(container) == enable) {
 		return;
@@ -964,6 +993,18 @@ void container_set_floating(struct sway_container *container, bool enable) {
 
 	if (enable) {
 		struct sway_container *old_parent = container->pending.parent;
+		// If the container is the newest in its tiling branch, the branch's
+		// place in the focus order passes to it.
+		struct sway_container *branch = set_focus ? NULL : container;
+		while (branch && branch->pending.parent) {
+			struct sway_node *parent = &branch->pending.parent->node;
+			if (seat_get_active_tiling_child(seat, parent) != &branch->node) {
+				branch = NULL;
+			} else {
+				branch = branch->pending.parent;
+			}
+		}
+
 		container_detach(container);
 		workspace_add_floating(workspace, container);
 		if (container->view) {
@@ -984,6 +1025,8 @@ void container_set_floating(struct sway_container *container, bool enable) {
 			if (set_focus) {
 				seat_set_raw_focus(seat, &old_parent->node);
 				seat_set_raw_focus(seat, &container->node);
+			} else if (branch) {
+				container_focus_above(seat, container, branch);
 			}
 			container_reap_empty(old_parent);
 		}
@@ -996,11 +1039,17 @@ void container_set_floating(struct sway_container *container, bool enable) {
 		struct sway_container *reference =
 			seat_get_focus_inactive_tiling(seat, workspace);
 		if (reference) {
-			if (reference->view) {
-				container_add_sibling(reference, container, 1);
+			if (seat_get_focus(seat) == &workspace->node) {
+				// Go after the most recently focused tiling child.
+				reference = container_toplevel_ancestor(reference);
+				workspace_insert_tiling(workspace, container,
+					container_sibling_index(reference) + 1);
 			} else {
-				container_add_child(reference, container);
+				reference = seat_get_active_tiling_descend(seat,
+					&reference->node)->sway_container;
+				container_add_sibling(reference, container, 1);
 			}
+
 			container->pending.width = reference->pending.width;
 			container->pending.height = reference->pending.height;
 		} else {
@@ -1775,6 +1824,23 @@ int container_squash(struct sway_container *con) {
 	return change;
 }
 
+/**
+ * Put `node`'s container ancestors, its workspace, and `node` on top of the
+ * seat's focus stack, keeping the workspace directly below `node`.
+ */
+static void raise_focus(struct sway_seat *seat, struct sway_node *node) {
+	if (node->type == N_CONTAINER) {
+		struct sway_container *parent = node->sway_container->pending.parent;
+		while (parent) {
+			seat_set_raw_focus(seat, &parent->node);
+			parent = parent->pending.parent;
+		}
+	}
+
+	seat_set_raw_focus(seat, node);
+	seat_keep_focus_workspace(seat);
+}
+
 static void swap_places(struct sway_container *con1,
 		struct sway_container *con2) {
 	struct sway_container *temp = malloc(sizeof(struct sway_container));
@@ -1821,14 +1887,46 @@ static void swap_places(struct sway_container *con1,
 	}
 
 	free(temp);
+
+	// Each container takes the other's place in the focus order. When both
+	// stay on the same workspace, put a focus on or inside either back on top
+	// so it stays focused and shown. Across workspaces, unfocus it first
+	// instead of raising its new ancestors on the other workspace.
+	bool same_ws = con1->pending.workspace == con2->pending.workspace;
+	struct sway_seat *current_seat = input_manager_current_seat();
+	struct sway_seat *seat_iter;
+	wl_list_for_each(seat_iter, &server.input->seats, link) {
+		struct sway_node *seat_focus = seat_get_focus(seat_iter);
+		bool in1 = seat_focus && (seat_focus == &con1->node ||
+				node_has_ancestor(seat_focus, &con1->node));
+		bool in2 = seat_focus && (seat_focus == &con2->node ||
+				node_has_ancestor(seat_focus, &con2->node));
+		if (!same_ws && (in1 || in2)) {
+			seat_set_focus(seat_iter, NULL);
+			node_set_dirty(seat_focus);
+			struct sway_node *parent = node_get_parent(seat_focus);
+			if (parent) {
+				node_set_dirty(parent);
+			}
+		}
+
+		seat_swap_focus_inactive(seat_iter, &con1->node, &con2->node);
+		if (in1 || in2) {
+			if (same_ws) {
+				raise_focus(seat_iter, seat_focus);
+			} else if (seat_iter != current_seat) {
+				seat_set_focus_container(seat_iter, in1 ? con2 : con1);
+			}
+		}
+	}
 }
 
 static void swap_focus(struct sway_container *con1,
 		struct sway_container *con2, struct sway_seat *seat,
 		struct sway_container *focus) {
+	struct sway_workspace *ws1 = con1->pending.workspace;
+	struct sway_workspace *ws2 = con2->pending.workspace;
 	if (focus == con1 || focus == con2) {
-		struct sway_workspace *ws1 = con1->pending.workspace;
-		struct sway_workspace *ws2 = con2->pending.workspace;
 		enum sway_container_layout layout1 = container_parent_layout(con1);
 		enum sway_container_layout layout2 = container_parent_layout(con2);
 		if (focus == con1 && (layout2 == L_TABBED || layout2 == L_STACKED)) {
@@ -1847,7 +1945,12 @@ static void swap_focus(struct sway_container *con1,
 		} else {
 			seat_set_focus_container(seat, focus);
 		}
-	} else {
+	} else if (focus && ws1 != ws2 && container_has_ancestor(focus, con1)) {
+		// The focus left with its ancestor, so focus what took its place.
+		seat_set_focus_container(seat, con2);
+	} else if (focus && ws1 != ws2 && container_has_ancestor(focus, con2)) {
+		seat_set_focus_container(seat, con1);
+	} else if (focus) {
 		seat_set_focus_container(seat, focus);
 	}
 
@@ -1870,6 +1973,9 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 	sway_log(SWAY_DEBUG, "Swapping containers %zu and %zu",
 			con1->node.id, con2->node.id);
 
+	struct sway_seat *seat = input_manager_current_seat();
+	struct sway_node *old_focus = seat_get_focus(seat);
+
 	bool scratch1 = con1->scratchpad;
 	bool hidden1 = container_is_scratchpad_hidden(con1);
 	bool scratch2 = con2->scratchpad;
@@ -1887,6 +1993,11 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		root_scratchpad_remove_container(con2);
 	}
 
+	// Showing a hidden scratchpad container is only preparation for the swap.
+	if (hidden1 || hidden2) {
+		seat_set_focus(seat, old_focus);
+	}
+
 	enum sway_fullscreen_mode fs1 = con1->pending.fullscreen_mode;
 	if (fs1) {
 		container_fullscreen_disable(con1);
@@ -1896,7 +2007,6 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 		container_fullscreen_disable(con2);
 	}
 
-	struct sway_seat *seat = input_manager_current_seat();
 	struct sway_container *focus = seat_get_focused_container(seat);
 	struct sway_workspace *vis1 =
 		output_get_active_workspace(con1->pending.workspace->output);
@@ -1929,16 +2039,12 @@ void container_swap(struct sway_container *con1, struct sway_container *con2) {
 	}
 
 	if (scratch1) {
-		root_scratchpad_add_container(con2, NULL);
-		if (!hidden1) {
-			root_scratchpad_show(con2);
-		}
+		root_scratchpad_add_container(con2,
+			hidden1 ? NULL : con2->pending.workspace);
 	}
 	if (scratch2) {
-		root_scratchpad_add_container(con1, NULL);
-		if (!hidden2) {
-			root_scratchpad_show(con1);
-		}
+		root_scratchpad_add_container(con1,
+			hidden2 ? NULL : con1->pending.workspace);
 	}
 
 	if (fs1) {
