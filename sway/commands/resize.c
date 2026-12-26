@@ -175,6 +175,32 @@ cleanup:
 }
 
 /**
+ * Clamp a floating container's size to its view's minimum and maximum
+ * content size plus borders, applying the maximum last so it wins over a
+ * larger minimum.
+ */
+static void floating_clamp_view_size(struct sway_container *con,
+		double border_width, double border_height,
+		double *width, double *height) {
+	if (!con->view) {
+		return;
+	}
+
+	double min_width, max_width, min_height, max_height;
+	view_get_constraints(con->view, &min_width, &max_width,
+			&min_height, &max_height);
+	if (width) {
+		*width = fmin(fmax(*width, min_width + border_width),
+				max_width + border_width);
+	}
+
+	if (height) {
+		*height = fmin(fmax(*height, min_height + border_height),
+				max_height + border_height);
+	}
+}
+
+/**
  * Implement `resize <grow|shrink>` for a floating container.
  */
 static struct cmd_results *resize_adjust_floating(uint32_t axis,
@@ -188,20 +214,33 @@ static struct cmd_results *resize_adjust_floating(uint32_t axis,
 		grow_height = amount->amount;
 	}
 
-	// Make sure we're not adjusting beyond floating min/max size
+	// Make sure we're not adjusting beyond view or floating min/max size
+	int border, top;
+	container_get_floating_borders(con, &border, &top);
+	double border_width = border * 2;
+	double border_height = top + border;
+	double width = con->pending.width + grow_width;
+	double height = con->pending.height + grow_height;
+	floating_clamp_view_size(con, border_width, border_height,
+			&width, &height);
+
 	int min_width, max_width, min_height, max_height;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
-	if (con->pending.width + grow_width < min_width) {
-		grow_width = min_width - con->pending.width;
-	} else if (con->pending.width + grow_width > max_width) {
-		grow_width = max_width - con->pending.width;
+	if (width < min_width + border_width) {
+		width = min_width + border_width;
+	} else if (width > max_width + border_width) {
+		width = max_width + border_width;
 	}
-	if (con->pending.height + grow_height < min_height) {
-		grow_height = min_height - con->pending.height;
-	} else if (con->pending.height + grow_height > max_height) {
-		grow_height = max_height - con->pending.height;
+
+	if (height < min_height + border_height) {
+		height = min_height + border_height;
+	} else if (height > max_height + border_height) {
+		height = max_height + border_height;
 	}
+
+	grow_width = width - con->pending.width;
+	grow_height = height - con->pending.height;
 	int grow_x = 0, grow_y = 0;
 
 	if (axis == AXIS_HORIZONTAL) {
@@ -343,8 +382,13 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 	int min_width, max_width, min_height, max_height, grow_width = 0, grow_height = 0;
 	floating_calculate_constraints(&min_width, &max_width,
 			&min_height, &max_height);
+	int border, top;
+	container_get_floating_borders(con, &border, &top);
+	double border_width = border * 2;
+	double border_height = top + border;
 
 	if (width->amount) {
+		double new_width;
 		switch (width->unit) {
 		case MOVEMENT_UNIT_PPT:
 			if (container_is_scratchpad_hidden(con)) {
@@ -357,7 +401,11 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			// Falls through
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
-			width->amount = fmax(min_width, fmin(width->amount, max_width));
+			new_width = width->amount;
+			floating_clamp_view_size(con, border_width, border_height,
+					&new_width, NULL);
+			width->amount = fmax(min_width + border_width,
+					fmin(new_width, max_width + border_width));
 			grow_width = width->amount - con->pending.width;
 			con->pending.x -= grow_width / 2;
 			con->pending.width = width->amount;
@@ -369,6 +417,7 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 	}
 
 	if (height->amount) {
+		double new_height;
 		switch (height->unit) {
 		case MOVEMENT_UNIT_PPT:
 			if (container_is_scratchpad_hidden(con)) {
@@ -381,7 +430,11 @@ static struct cmd_results *resize_set_floating(struct sway_container *con,
 			// Falls through
 		case MOVEMENT_UNIT_PX:
 		case MOVEMENT_UNIT_DEFAULT:
-			height->amount = fmax(min_height, fmin(height->amount, max_height));
+			new_height = height->amount;
+			floating_clamp_view_size(con, border_width, border_height,
+					NULL, &new_height);
+			height->amount = fmax(min_height + border_height,
+					fmin(new_height, max_height + border_height));
 			grow_height = height->amount - con->pending.height;
 			con->pending.y -= grow_height / 2;
 			con->pending.height = height->amount;
