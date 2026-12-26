@@ -74,32 +74,30 @@ static void handle_pointer_motion(struct sway_seat *seat, uint32_t time_msec) {
 		border_height += state->border_thickness * 2;
 	}
 
-	// Determine new width/height, and accommodate for floating min/max values
 	double width = e->ref_width + grow_width;
 	double height = e->ref_height + grow_height;
-	int min_width, max_width, min_height, max_height;
-	floating_calculate_constraints(&min_width, &max_width,
-		&min_height, &max_height);
-	width = fmin(width, max_width - border_width);
-	width = fmax(width, min_width + border_width);
-	width = fmax(width, 1);
-	height = fmin(height, max_height - border_height);
-	height = fmax(height, min_height + border_height);
-	height = fmax(height, 1);
 
-	// Apply the view's min/max size
+	// Apply the view's min/max size, then the floating min/max size, so that
+	// the config wins where they conflict. Both bound the content size.
 	if (con->view) {
 		double view_min_width, view_max_width, view_min_height, view_max_height;
 		view_get_constraints(con->view, &view_min_width, &view_max_width,
 				&view_min_height, &view_max_height);
-		width = fmin(width, view_max_width - border_width);
+		width = fmin(width, view_max_width + border_width);
 		width = fmax(width, view_min_width + border_width);
-		width = fmax(width, 1);
-		height = fmin(height, view_max_height - border_height);
+		height = fmin(height, view_max_height + border_height);
 		height = fmax(height, view_min_height + border_height);
-		height = fmax(height, 1);
-
 	}
+
+	int min_width, max_width, min_height, max_height;
+	floating_calculate_constraints(&min_width, &max_width,
+		&min_height, &max_height);
+	width = fmin(width, max_width + border_width);
+	width = fmax(width, min_width + border_width);
+	width = fmax(width, 1);
+	height = fmin(height, max_height + border_height);
+	height = fmax(height, min_height + border_height);
+	height = fmax(height, 1);
 
 	// Recalculate these, in case we hit a min/max limit
 	grow_width = width - e->ref_width;
