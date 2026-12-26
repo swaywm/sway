@@ -380,9 +380,6 @@ void update_output_manager_config(struct sway_server *server) {
 
 	struct sway_output *output;
 	wl_list_for_each(output, &root->all_outputs, link) {
-		if (output == root->fallback_output) {
-			continue;
-		}
 		struct wlr_output_configuration_head_v1 *config_head =
 			wlr_output_configuration_head_v1_create(config, output->wlr_output);
 		struct wlr_box output_box;
@@ -578,6 +575,7 @@ void handle_new_output(struct wl_listener *listener, void *data) {
 
 	output->server = server;
 	output->scene_output = scene_output;
+	wl_list_insert(&root->all_outputs, &output->link);
 
 	wl_signal_add(&root->output_layout->events.destroy, &output->layout_destroy);
 	output->layout_destroy.notify = handle_layout_destroy;
