@@ -602,11 +602,10 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	// restore focus
 	if (focus == &container->node) {
 		focus = NULL;
-		if (old_parent) {
-			focus = seat_get_focus_inactive(seat, &old_parent->node);
-		}
-		if (!focus && old_ws) {
-			focus = seat_get_focus_inactive(seat, &old_ws->node);
+		if (old_parent && old_parent->pending.children->length) {
+			focus = seat_get_focus_inactive_descend(seat, &old_parent->node);
+		} else if (old_ws) {
+			focus = seat_get_focus_inactive_descend(seat, &old_ws->node);
 		}
 	}
 	seat_set_focus(seat, focus);
@@ -652,6 +651,7 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	}
 
 	struct sway_output *old_output = workspace->output;
+	bool visible = workspace_is_visible(workspace);
 	int center_x = workspace->width / 2 + workspace->x,
 		center_y = workspace->height / 2 + workspace->y;
 	struct sway_output *new_output = output_in_direction(argv[0],
@@ -667,6 +667,15 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 
 	struct sway_seat *seat = config->handler_context.seat;
 	struct sway_node *focus = seat_get_focus_inactive(seat, &workspace->node);
+	if (visible && workspace->output != old_output) {
+		// Showing a visible workspace on its new output focuses a view in
+		// it, even when a split container in it was focused.
+		struct sway_node *next = seat_get_focus_inactive(seat, focus);
+		if (next) {
+			focus = seat_get_focus_inactive_descend(seat, next);
+		}
+	}
+
 	seat_set_focus(seat, focus);
 	seat_consider_warp_to_focus(seat);
 
