@@ -392,6 +392,8 @@ void sway_input_reset_libinput_device(struct sway_input_device *input_device) {
 		libinput_device_config_scroll_get_default_method(device));
 	changed |= set_scroll_button(device,
 		libinput_device_config_scroll_get_default_button(device));
+	changed |= set_scroll_button_lock(device,
+		libinput_device_config_scroll_get_default_button_lock(device));
 	changed |= set_dwt(device,
 		libinput_device_config_dwt_get_default_enabled(device));
 	changed |= set_dwtp(device,
