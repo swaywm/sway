@@ -133,6 +133,11 @@ struct sway_container {
 	// Hidden scratchpad containers have a NULL parent.
 	bool scratchpad;
 
+	// Set when the container was made floating while its workspace was on the
+	// fallback output. It has no position yet and is resized and centered once
+	// its workspace is moved to an output.
+	bool floating_unplaced;
+
 	// Stores last output size and position for adjusting coordinates of
 	// scratchpad windows.
 	// Unused for non-scratchpad windows.
