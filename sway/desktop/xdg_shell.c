@@ -319,10 +319,10 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 	if (new_size) {
 		// The client changed its surface size in this commit. For floating
-		// containers, we resize the container to match. For tiling containers,
-		// we only recenter the surface.
+		// containers that aren't fullscreen, we resize the container to match.
+		// Otherwise, we only recenter the surface.
 		memcpy(&view->geometry, new_geo, sizeof(struct wlr_box));
-		if (container_is_floating(view->container)) {
+		if (container_is_floating_windowed(view->container)) {
 			view_update_size(view);
 			// Only set the toplevel size the current container actually has a size.
 			if (view->container->current.width) {
@@ -411,7 +411,7 @@ static void handle_request_fullscreen(struct wl_listener *listener, void *data) 
 		if (ws && !container_is_scratchpad_hidden_or_child(container) &&
 				container->pending.workspace != ws) {
 			if (container_is_floating(container)) {
-				workspace_add_floating(ws, container);
+				container_floating_move_to_workspace(container, ws);
 			} else {
 				container = workspace_add_tiling(ws, container);
 			}
@@ -428,8 +428,7 @@ static void handle_request_move(struct wl_listener *listener, void *data) {
 	struct sway_xdg_shell_view *xdg_shell_view =
 		wl_container_of(listener, xdg_shell_view, request_move);
 	struct sway_view *view = &xdg_shell_view->view;
-	if (!container_is_floating(view->container) ||
-			view->container->pending.fullscreen_mode) {
+	if (!container_is_floating_windowed(view->container)) {
 		return;
 	}
 	struct wlr_xdg_toplevel_move_event *e = data;
@@ -443,7 +442,7 @@ static void handle_request_resize(struct wl_listener *listener, void *data) {
 	struct sway_xdg_shell_view *xdg_shell_view =
 		wl_container_of(listener, xdg_shell_view, request_resize);
 	struct sway_view *view = &xdg_shell_view->view;
-	if (!container_is_floating(view->container)) {
+	if (!container_is_floating_windowed(view->container)) {
 		return;
 	}
 	struct wlr_xdg_toplevel_resize_event *e = data;
