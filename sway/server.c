@@ -257,6 +257,16 @@ static void handle_new_output_capture_request(struct wl_listener *listener, void
 	wlr_ext_output_image_capture_source_manager_v1_request_accept(request, source);
 }
 
+static void handle_pointer_constraints_destroy(struct wl_listener *listener,
+		void *data) {
+	struct sway_server *server =
+		wl_container_of(listener, server, pointer_constraints_destroy);
+
+	wl_list_remove(&server->pointer_constraints_destroy.link);
+	wl_list_remove(&server->pointer_constraint.link);
+	server->pointer_constraints = NULL;
+}
+
 bool server_init(struct sway_server *server) {
 	sway_log(SWAY_DEBUG, "Initializing Wayland server");
 	server->wl_display = wl_display_create();
@@ -441,6 +451,10 @@ bool server_init(struct sway_server *server) {
 	server->pointer_constraint.notify = handle_pointer_constraint;
 	wl_signal_add(&server->pointer_constraints->events.new_constraint,
 		&server->pointer_constraint);
+	server->pointer_constraints_destroy.notify =
+		handle_pointer_constraints_destroy;
+	wl_signal_add(&server->pointer_constraints->events.destroy,
+		&server->pointer_constraints_destroy);
 
 	if (!wlr_presentation_create(server->wl_display, server->backend, SWAY_PRESENTATION_VERSION)) {
 		sway_log(SWAY_ERROR, "Failed to create presentation");
@@ -744,7 +758,6 @@ void server_fini(struct sway_server *server) {
 	wl_list_remove(&server->xdg_shell_toplevel.link);
 	wl_list_remove(&server->server_decoration.link);
 	wl_list_remove(&server->xdg_decoration.link);
-	wl_list_remove(&server->pointer_constraint.link);
 	wl_list_remove(&server->output_manager_apply.link);
 	wl_list_remove(&server->output_manager_test.link);
 	wl_list_remove(&server->output_power_manager_set_mode.link);
