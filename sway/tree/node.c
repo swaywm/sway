@@ -120,6 +120,11 @@ struct sway_node *node_get_parent(struct sway_node *node) {
 		}
 		return NULL;
 	case N_OUTPUT:
+		// Hidden containers are not descendants of the root.
+		if (output_is_internal(node->sway_output)) {
+			return NULL;
+		}
+
 		return &root->node;
 	case N_ROOT:
 		return NULL;

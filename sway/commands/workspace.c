@@ -219,6 +219,14 @@ struct cmd_results *cmd_workspace(int argc, char **argv) {
 			}
 		} else {
 			char *name = join_args(argv, argc);
+			if (workspace_name_is_internal(name)) {
+				error = cmd_results_new(CMD_FAILURE,
+						"You cannot switch to sway-internal "
+						"workspaces ('%s')", name);
+				free(name);
+				return error;
+			}
+
 			if (!(ws = workspace_by_name(name))) {
 				ws = workspace_create(NULL, name);
 			}
