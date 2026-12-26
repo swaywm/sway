@@ -515,6 +515,10 @@ static void handle_surface_tree_destroy(struct wl_listener *listener, void *data
 	xwayland_view->surface_tree = NULL;
 }
 
+static bool hints_urgency(struct wlr_xwayland_surface *xsurface) {
+	return xsurface->hints && xcb_icccm_wm_hints_get_urgency(xsurface->hints);
+}
+
 static void handle_map(struct wl_listener *listener, void *data) {
 	struct sway_xwayland_view *xwayland_view =
 		wl_container_of(listener, xwayland_view, map);
@@ -543,6 +547,12 @@ static void handle_map(struct wl_listener *listener, void *data) {
 
 	xwayland_view->image_capture_scene_surface =
 		wlr_scene_surface_create(&xwayland_view->view.image_capture_scene->tree, xsurface->surface);
+
+	// Only set urgency here: a missing hint must not undo `urgent enable` from
+	// a rule.
+	if (view->allow_request_urgent && hints_urgency(xsurface)) {
+		view_set_urgent(view, true);
+	}
 
 	transaction_commit_dirty();
 }
@@ -775,16 +785,15 @@ static void handle_set_hints(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
-	const bool hints_urgency = xsurface->hints &&
-		xcb_icccm_wm_hints_get_urgency(xsurface->hints);
-	if (!hints_urgency && view->urgent_timer) {
+	const bool urgency = hints_urgency(xsurface);
+	if (!urgency && view->urgent_timer) {
 		// The view is in the timeout period. We'll ignore the request to
 		// unset urgency so that the view remains urgent until the timer clears
 		// it.
 		return;
 	}
 	if (view->allow_request_urgent) {
-		view_set_urgent(view, hints_urgency);
+		view_set_urgent(view, urgency);
 	}
 }
 
