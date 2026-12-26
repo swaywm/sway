@@ -139,9 +139,9 @@ bool i3bar_handle_readable(struct status_line *status) {
 
 		errno = 0;
 		ssize_t read_bytes = read(status->read_fd, status->buffer, status->buffer_size);
-		if (read_bytes > -1) {
+		if (read_bytes > 0) {
 			status->buffer_index = read_bytes;
-		} else if (errno == EAGAIN) {
+		} else if (read_bytes == -1 && errno == EAGAIN) {
 			return false;
 		} else {
 			status_error(status, "[error reading from status command]");
@@ -246,9 +246,9 @@ bool i3bar_handle_readable(struct status_line *status) {
 		errno = 0;
 		ssize_t read_bytes = read(status->read_fd, &status->buffer[status->buffer_index],
 				status->buffer_size - status->buffer_index);
-		if (read_bytes > -1) {
+		if (read_bytes > 0) {
 			status->buffer_index += read_bytes;
-		} else if (errno == EAGAIN) {
+		} else if (read_bytes == -1 && errno == EAGAIN) {
 			break;
 		} else {
 			status_error(status, "[error reading from status command]");

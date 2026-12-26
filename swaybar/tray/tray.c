@@ -105,6 +105,7 @@ void tray_in(int fd, short mask, void *data) {
 	}
 	if (ret < 0) {
 		sway_log(SWAY_ERROR, "Failed to process bus: %s", strerror(-ret));
+		bar->running = false;
 	}
 }
 

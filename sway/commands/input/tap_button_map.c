@@ -18,9 +18,18 @@ struct cmd_results *input_cmd_tap_button_map(int argc, char **argv) {
 		ic->tap_button_map = LIBINPUT_CONFIG_TAP_MAP_LRM;
 	} else if (strcasecmp(argv[0], "lmr") == 0) {
 		ic->tap_button_map = LIBINPUT_CONFIG_TAP_MAP_LMR;
+#if HAVE_LIBINPUT_CONFIG_TAP_MAP_LRN
+	} else if (strcasecmp(argv[0], "lrn") == 0) {
+		ic->tap_button_map = LIBINPUT_CONFIG_TAP_MAP_LRN;
+#endif
 	} else {
+#if HAVE_LIBINPUT_CONFIG_TAP_MAP_LRN
+		return cmd_results_new(CMD_INVALID,
+			"Expected 'tap_button_map <lrm|lmr|lrn>'");
+#else
 		return cmd_results_new(CMD_INVALID,
 			"Expected 'tap_button_map <lrm|lmr>'");
+#endif
 	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
