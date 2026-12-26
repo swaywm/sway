@@ -1703,6 +1703,19 @@ bool container_is_scratchpad_hidden_or_child(struct sway_container *con) {
 	return con->scratchpad && !con->pending.workspace;
 }
 
+bool container_is_in_tree(struct sway_container *con) {
+	if (con->pending.workspace) {
+		return true;
+	}
+
+	// A hidden scratchpad container has no `pending.workspace`, but
+	// `fullscreen enable global` still shows it as `root->fullscreen_global`,
+	// so it and its children are in the tree.
+	struct sway_container *fullscreen_global = root->fullscreen_global;
+	return fullscreen_global && (con == fullscreen_global ||
+		container_has_ancestor(con, fullscreen_global));
+}
+
 bool container_is_sticky(struct sway_container *con) {
 	return con->is_sticky && container_is_floating(con);
 }
