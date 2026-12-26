@@ -37,6 +37,13 @@ void transaction_commit_dirty(void);
 void transaction_commit_dirty_client(void);
 
 /**
+ * True if the client can change its size without overriding a compositor
+ * resize, false otherwise.
+ */
+bool transaction_can_accept_client_resize(const struct sway_view *view,
+		const struct wlr_box *old_geometry);
+
+/**
  * Notify the transaction system that a view is ready for the new layout.
  *
  * When all views in the transaction are ready, the layout will be applied.
