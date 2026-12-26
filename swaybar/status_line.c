@@ -113,7 +113,6 @@ bool status_handle_readable(struct status_line *status) {
 
 		sway_log(SWAY_DEBUG, "Using text protocol.");
 		status->protocol = PROTOCOL_TEXT;
-		status->text = status->buffer;
 		// intentional fall-through
 	case PROTOCOL_TEXT:
 		while (true) {
@@ -123,6 +122,7 @@ bool status_handle_readable(struct status_line *status) {
 			errno = 0;
 			read_bytes = getline(&status->buffer,
 					&status->buffer_size, status->read);
+			status->text = status->buffer;
 			if (errno == EAGAIN) {
 				clearerr(status->read);
 				return true;
