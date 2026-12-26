@@ -982,16 +982,17 @@ static void translate_binding_list(list_t *bindings, list_t *bindsyms,
 }
 
 void translate_keysyms(struct input_config *input_config) {
-	keysym_translation_state_destroy(config->keysym_translation_state);
-
 	struct xkb_rule_names rules = {0};
 	input_config_fill_rule_names(input_config, &rules);
-	config->keysym_translation_state = keysym_translation_state_create(rules, 0);
-	if (config->keysym_translation_state == NULL) {
+	struct xkb_state *state = keysym_translation_state_create(rules, 0);
+	if (!state) {
 		sway_log(SWAY_ERROR, "Failed to create keysym translation XKB state "
 			"for device '%s'", input_config->identifier);
 		return;
 	}
+
+	keysym_translation_state_destroy(config->keysym_translation_state);
+	config->keysym_translation_state = state;
 
 	for (int i = 0; i < config->modes->length; ++i) {
 		struct sway_mode *mode = config->modes->items[i];
