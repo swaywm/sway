@@ -22,7 +22,11 @@ struct cmd_results *cmd_default_floating_border(int argc, char **argv) {
 				"or 'default_floating_border <normal|pixel> <px>'");
 	}
 	if (argc == 2) {
-		config->floating_border_thickness = atoi(argv[1]);
+		int thickness = atoi(argv[1]);
+		if (thickness < 0) {
+			return cmd_results_new(CMD_INVALID, "Border thickness can't be negative");
+		}
+		config->floating_border_thickness = thickness;
 	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
