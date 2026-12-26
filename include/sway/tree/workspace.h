@@ -19,6 +19,14 @@ struct sway_workspace_state {
 	list_t *floating;
 	list_t *tiling;
 
+	// The output's usable area, in output-local coordinates.
+	struct wlr_box usable_area;
+	// The outer and inner gaps around the tiling area, as clamped by
+	// `workspace_add_gaps`.
+	struct side_gaps gaps;
+	// The gaps between tiled containers.
+	int gaps_inner;
+
 	struct sway_container *focused_inactive_child;
 	bool focused;
 };
