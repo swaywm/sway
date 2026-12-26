@@ -364,8 +364,8 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 	} else if (!geometry_changed ||
 			!transaction_can_accept_client_resize(view, &old_geometry)) {
 		return;
-	} else if (con->current.width) {
-		// Only set the toplevel size if the current container actually has a size.
+	} else if (con->current.width > 0 && con->current.height > 0) {
+		// On map, the first transaction may still be assigning the initial size.
 		wlr_xdg_toplevel_set_size(toplevel, view->geometry.width, view->geometry.height);
 	}
 
