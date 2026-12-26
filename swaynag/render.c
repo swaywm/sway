@@ -92,6 +92,13 @@ static uint32_t render_detailed(cairo_t *cairo, struct swaynag *swaynag,
 	pango_cairo_update_layout(cairo, layout);
 	swaynag->details.total_lines = pango_layout_get_line_count(layout);
 
+	// There may be fewer lines than when the user scrolled, e.g. if the surface
+	// got wider
+	int max_offset = swaynag->details.total_lines - swaynag->details.visible_lines;
+	if (swaynag->details.offset > max_offset) {
+		swaynag->details.offset = max_offset > 0 ? max_offset : 0;
+	}
+
 	PangoLayoutLine *line;
 	line = pango_layout_get_line_readonly(layout, swaynag->details.offset);
 	gint offset = line->start_index;
