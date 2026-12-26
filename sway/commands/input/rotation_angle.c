@@ -20,7 +20,7 @@ struct cmd_results *input_cmd_rotation_angle(int argc, char **argv) {
 	if (isnan(rotation_angle)) {
 		return cmd_results_new(CMD_INVALID,
 			"Invalid rotation_angle; expected float.");
-	} if (rotation_angle < 0 || rotation_angle > 360) {
+	} if (rotation_angle < 0 || rotation_angle >= 360) {
 		return cmd_results_new(CMD_INVALID, "Input out of range [0, 360)");
 	}
 	ic->rotation_angle = rotation_angle;
