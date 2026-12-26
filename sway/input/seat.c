@@ -1290,6 +1290,11 @@ void seat_set_focus_surface(struct sway_seat *seat,
 		seat->has_focus = false;
 	}
 
+	// While the session is locked, the keyboard belongs to the lock surface
+	if (surface && server.session_lock.lock) {
+		surface = server.session_lock.lock->focused;
+	}
+
 	if (surface) {
 		seat_keyboard_notify_enter(seat, surface);
 	} else {
