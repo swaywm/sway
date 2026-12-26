@@ -809,8 +809,10 @@ The default colors are:
 *seat* <seat> <seat-subcommands...>
 	For details on seat subcommands, see *sway-input*(5).
 
-*kill*
+*kill* [window|client]
 	Kills (closes) the currently focused container and all of its children.
+	The optional _window_ and _client_ arguments are accepted for i3
+	compatibility and have the same effect in sway.
 
 *smart_borders* on|no_gaps|off
 	If smart_borders are _on_, borders will only be enabled if the workspace

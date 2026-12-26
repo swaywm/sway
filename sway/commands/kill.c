@@ -1,3 +1,4 @@
+#include <strings.h>
 #include "log.h"
 #include "sway/input/input-manager.h"
 #include "sway/input/seat.h"
@@ -13,6 +14,11 @@ static void close_container_iterator(struct sway_container *con, void *data) {
 }
 
 struct cmd_results *cmd_kill(int argc, char **argv) {
+	if (argc > 1 || (argc == 1 && strcasecmp(argv[0], "window") != 0 &&
+			strcasecmp(argv[0], "client") != 0)) {
+		return cmd_results_new(CMD_INVALID, "Expected 'kill [window|client]'");
+	}
+
 	if (!root->outputs->length) {
 		return cmd_results_new(CMD_INVALID,
 				"Can't run this command while there's no outputs connected.");
