@@ -36,6 +36,7 @@ struct sway_transaction_instruction {
 	};
 	uint32_t serial;
 	bool server_request;
+	bool sent_configure;
 	bool waiting;
 };
 
@@ -845,6 +846,7 @@ static void transaction_commit(struct sway_transaction *transaction) {
 			transaction->instructions->items[i];
 		struct sway_node *node = instruction->node;
 		if (should_configure(node, instruction)) {
+			instruction->sent_configure = true;
 			instruction->serial = view_configure(node->sway_container->view,
 					instruction->container_state.content_x,
 					instruction->container_state.content_y,
@@ -943,15 +945,43 @@ static void set_instruction_ready(
 	transaction_progress();
 }
 
-bool transaction_notify_view_ready_by_serial(struct sway_view *view,
-		uint32_t serial) {
-	struct sway_transaction_instruction *instruction =
-		view->container->node.instruction;
-	if (instruction != NULL && instruction->serial == serial) {
-		set_instruction_ready(instruction);
+bool transaction_can_accept_client_resize(const struct sway_view *view,
+		const struct wlr_box *old_geometry) {
+	const struct sway_container *con = view->container;
+	if (con->node.ntxnrefs == 0) {
 		return true;
 	}
-	return false;
+
+	// A resize can still be in flight even if pending is back at the current size.
+	if (con->node.instruction && con->node.instruction->waiting) {
+		return false;
+	}
+
+	// Preserve a queued resize, but allow changes during a move.
+	return con->pending.content_width == old_geometry->width &&
+		con->pending.content_height == old_geometry->height;
+}
+
+bool transaction_notify_view_ready_by_serial(struct sway_view *view,
+		uint32_t serial, int configured_width, int configured_height) {
+	struct sway_transaction_instruction *instruction =
+		view->container->node.instruction;
+	if (instruction == NULL || !instruction->sent_configure) {
+		return false;
+	}
+
+	// The client may skip directly to a later configure carrying the same size.
+	if (instruction->serial != serial) {
+		const struct sway_container_state *state = &instruction->container_state;
+		if ((int32_t)(serial - instruction->serial) < 0 ||
+				configured_width != state->content_width ||
+				configured_height != state->content_height) {
+			return false;
+		}
+	}
+
+	set_instruction_ready(instruction);
+	return true;
 }
 
 bool transaction_notify_view_ready_by_geometry(struct sway_view *view,
