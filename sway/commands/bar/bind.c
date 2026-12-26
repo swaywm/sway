@@ -71,6 +71,7 @@ static struct cmd_results *bar_cmd_bind(int argc, char **argv, bool code,
 		command = code ? "bar bindcode" : "bar bindsym";
 	}
 
+	bool release = maybe_consume_flag(&argc, &argv, "--release");
 	struct cmd_results *error = NULL;
 	if ((error = checkarg(argc, command, EXPECTED_AT_LEAST, minargs))) {
 		return error;
@@ -81,12 +82,7 @@ static struct cmd_results *bar_cmd_bind(int argc, char **argv, bool code,
 		return cmd_results_new(CMD_FAILURE, "Unable to allocate bar binding");
 	}
 
-	binding->release = false;
-	if (strcmp("--release", argv[0]) == 0) {
-		binding->release = true;
-		argv++;
-		argc--;
-	}
+	binding->release = release;
 
 	char *message = NULL;
 	if (code) {
