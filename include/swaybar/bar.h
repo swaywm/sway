@@ -7,6 +7,7 @@
 #include "cursor-shape-v1-client-protocol.h"
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #include "xdg-output-unstable-v1-client-protocol.h"
+#include "xdg-shell-client-protocol.h"
 
 struct swaybar_config;
 struct swaybar_output;
@@ -31,6 +32,7 @@ struct swaybar {
 	struct wl_compositor *compositor;
 	struct zwlr_layer_shell_v1 *layer_shell;
 	struct zxdg_output_manager_v1 *xdg_output_manager;
+	struct xdg_wm_base *wm_base;
 	struct wp_cursor_shape_manager_v1 *cursor_shape_manager;
 	struct wl_shm *shm;
 
@@ -77,7 +79,9 @@ struct swaybar_output {
 	bool dirty;
 	bool frame_scheduled;
 
-	uint32_t output_height, output_width, output_x, output_y;
+	uint32_t output_height, output_width;
+	// xdg-output logical position; negative for outputs left of/above 0,0
+	int32_t output_x, output_y;
 };
 
 struct swaybar_workspace {
@@ -114,5 +118,11 @@ void free_workspaces(struct wl_list *list);
 void status_in(int fd, short mask, void *data);
 
 void destroy_layer_surface(struct swaybar_output *output);
+
+/**
+ * Finds where the output's bar surface sits on that output, in logical
+ * pixels from the output's top-left corner.
+ */
+void bar_surface_origin(struct swaybar_output *output, double *x, double *y);
 
 #endif
