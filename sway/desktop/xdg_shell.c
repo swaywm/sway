@@ -321,10 +321,12 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 		view_center_and_clip_surface(view);
 	}
 
+	const struct wlr_xdg_toplevel_state *configured = &toplevel->current;
 	bool is_resize_reply = false;
 	if (con->node.instruction) {
 		is_resize_reply = transaction_notify_view_ready_by_serial(view,
-				xdg_surface->current.configure_serial);
+				xdg_surface->current.configure_serial,
+				configured->width, configured->height);
 
 		// If we saved the view and this commit isn't what we're looking for
 		// that means the user will never actually see the buffers submitted to
@@ -352,7 +354,6 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 
 	if (is_resize_reply) {
 		// Keep newer configures that arrived while this configure was in flight.
-		const struct wlr_xdg_toplevel_state *configured = &toplevel->current;
 		if ((int)con->pending.content_width != configured->width ||
 				(int)con->pending.content_height != configured->height) {
 			return;
