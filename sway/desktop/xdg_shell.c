@@ -30,16 +30,25 @@ static void popup_handle_new_popup(struct wl_listener *listener, void *data) {
 	popup_create(wlr_popup, popup->view, popup->xdg_surface_tree, popup->image_capture_tree);
 }
 
-static void popup_handle_destroy(struct wl_listener *listener, void *data) {
-	struct sway_xdg_popup *popup = wl_container_of(listener, popup, destroy);
+static void popup_handle_scene_tree_destroy(struct wl_listener *listener,
+		void *data) {
+	struct sway_xdg_popup *popup =
+		wl_container_of(listener, popup, scene_tree_destroy);
 
 	popup->wlr_xdg_popup->base->data = NULL;
 	wl_list_remove(&popup->new_popup.link);
 	wl_list_remove(&popup->destroy.link);
 	wl_list_remove(&popup->surface_commit.link);
 	wl_list_remove(&popup->reposition.link);
-	wlr_scene_node_destroy(&popup->scene_tree->node);
+	wl_list_remove(&popup->scene_tree_destroy.link);
 	free(popup);
+}
+
+static void popup_handle_destroy(struct wl_listener *listener, void *data) {
+	struct sway_xdg_popup *popup = wl_container_of(listener, popup, destroy);
+
+	// The popup goes away with its scene tree, see above
+	wlr_scene_node_destroy(&popup->scene_tree->node);
 }
 
 static void popup_unconstrain(struct sway_xdg_popup *popup) {
@@ -134,6 +143,11 @@ static struct sway_xdg_popup *popup_create(struct wlr_xdg_popup *wlr_popup,
 	popup->reposition.notify = popup_handle_reposition;
 	wl_signal_add(&wlr_popup->events.destroy, &popup->destroy);
 	popup->destroy.notify = popup_handle_destroy;
+	// A child popup's tree is inside its parent's, and wlroots may destroy
+	// the parent first, so the popup lives exactly as long as its tree
+	wl_signal_add(&popup->scene_tree->node.events.destroy,
+		&popup->scene_tree_destroy);
+	popup->scene_tree_destroy.notify = popup_handle_scene_tree_destroy;
 
 	return popup;
 }
