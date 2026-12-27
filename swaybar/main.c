@@ -53,6 +53,10 @@ int main(int argc, char **argv) {
 		case 'b': // Type
 			swaybar.id = strdup(optarg);
 			break;
+		case 'h':
+			printf("%s", usage);
+			exit(EXIT_SUCCESS);
+			break;
 		case 'v':
 			printf("swaybar version " SWAY_VERSION "\n");
 			exit(EXIT_SUCCESS);
