@@ -437,6 +437,16 @@ struct border_colors {
 	float child_border[4];
 };
 
+struct sway_border_colors {
+	struct border_colors focused;
+	struct border_colors focused_inactive;
+	struct border_colors focused_tab_title;
+	struct border_colors unfocused;
+	struct border_colors urgent;
+	struct border_colors placeholder;
+	float background[4];
+};
+
 enum edge_border_types {
 	E_NONE, /**< Don't hide edge borders */
 	E_VERTICAL, /**< hide vertical edge borders */
@@ -572,15 +582,7 @@ struct sway_config {
 	bool hide_lone_tab;
 
 	// border colors
-	struct {
-		struct border_colors focused;
-		struct border_colors focused_inactive;
-		struct border_colors focused_tab_title;
-		struct border_colors unfocused;
-		struct border_colors urgent;
-		struct border_colors placeholder;
-		float background[4];
-	} border_colors;
+	struct sway_border_colors border_colors;
 
 	bool has_focused_tab_title;
 

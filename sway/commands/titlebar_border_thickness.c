@@ -1,8 +1,6 @@
 #include <string.h>
 #include "sway/commands.h"
 #include "sway/config.h"
-#include "sway/output.h"
-#include "sway/tree/arrange.h"
 #include "log.h"
 
 struct cmd_results *cmd_titlebar_border_thickness(int argc, char **argv) {
@@ -18,16 +16,6 @@ struct cmd_results *cmd_titlebar_border_thickness(int argc, char **argv) {
 	}
 
 	config->titlebar_border_thickness = value;
-
-	for (int i = 0; i < root->outputs->length; ++i) {
-		struct sway_output *output = root->outputs->items[i];
-		struct sway_workspace *ws = output_get_active_workspace(output);
-		if (!sway_assert(ws, "Expected output to have a workspace")) {
-			return cmd_results_new(CMD_FAILURE,
-					"Expected output to have a workspace");
-		}
-		arrange_workspace(ws);
-	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }

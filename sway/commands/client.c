@@ -1,13 +1,7 @@
 #include "log.h"
 #include "sway/commands.h"
 #include "sway/config.h"
-#include "sway/output.h"
-#include "sway/tree/container.h"
 #include "util.h"
-
-static void container_update_iterator(struct sway_container *con, void *data) {
-	container_update(con);
-}
 
 static struct cmd_results *handle_command(int argc, char **argv, char *cmd_name,
 		struct border_colors *class, const char *default_indicator) {
@@ -48,10 +42,6 @@ static struct cmd_results *handle_command(int argc, char **argv, char *cmd_name,
 	}
 
 	memcpy(class, &colors, sizeof(struct border_colors));
-
-	if (config->active) {
-		root_for_each_container(container_update_iterator, NULL);
-	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
