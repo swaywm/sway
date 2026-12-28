@@ -631,6 +631,15 @@ static struct wlr_color_transform *get_color_profile(struct wlr_output *output,
 	}
 }
 
+static void output_update_position(struct sway_output *output) {
+	struct wlr_box output_box;
+	wlr_output_layout_get_box(root->output_layout, output->wlr_output, &output_box);
+	output->lx = output_box.x;
+	output->ly = output_box.y;
+	output->width = output_box.width;
+	output->height = output_box.height;
+}
+
 static bool finalize_output_config(struct output_config *oc, struct sway_output *output,
 		const struct wlr_output_state *applied, const struct config_output_state *config_applied) {
 	if (output == root->fallback_output) {
@@ -675,6 +684,10 @@ static bool finalize_output_config(struct output_config *oc, struct sway_output 
 	}
 
 	if (!output->enabled) {
+		// Enabling the output moves saved workspaces onto it and resets
+		// floating windows that don't fit in it, so its position and size
+		// must be known first.
+		output_update_position(output);
 		output_enable(output);
 	}
 
@@ -689,15 +702,6 @@ static bool finalize_output_config(struct output_config *oc, struct sway_output 
 	output->hdr = applied->image_description != NULL;
 
 	return true;
-}
-
-static void output_update_position(struct sway_output *output) {
-	struct wlr_box output_box;
-	wlr_output_layout_get_box(root->output_layout, output->wlr_output, &output_box);
-	output->lx = output_box.x;
-	output->ly = output_box.y;
-	output->width = output_box.width;
-	output->height = output_box.height;
 }
 
 // find_output_config_from_list returns a merged output_config containing all
