@@ -9,6 +9,10 @@ struct sway_tablet {
 	struct wl_list link;
 	struct sway_seat_device *seat_device;
 	struct wlr_tablet_v2_tablet *tablet_v2;
+
+	struct {
+		struct wl_signal destroy;
+	} events;
 };
 
 enum sway_tablet_tool_mode {
