@@ -376,16 +376,20 @@ void view_autoconfigure(struct sway_view *view) {
 	if (!container_is_floating_or_child(con) && ws) {
 		if (config->hide_edge_borders == E_BOTH
 				|| config->hide_edge_borders == E_VERTICAL) {
-			con->pending.border_left = con->pending.x != ws->x;
+			con->pending.border_left = con->pending.x != ws->x ||
+				ws->current_gaps.left > 0;
 			int right_x = con->pending.x + con->pending.width;
-			con->pending.border_right = right_x != ws->x + ws->width;
+			con->pending.border_right = right_x != ws->x + ws->width ||
+				ws->current_gaps.right > 0;
 		}
 
 		if (config->hide_edge_borders == E_BOTH
 				|| config->hide_edge_borders == E_HORIZONTAL) {
-			con->pending.border_top = con->pending.y != ws->y;
+			con->pending.border_top = con->pending.y != ws->y ||
+				ws->current_gaps.top > 0;
 			int bottom_y = con->pending.y + con->pending.height;
-			con->pending.border_bottom = bottom_y != ws->y + ws->height;
+			con->pending.border_bottom = bottom_y != ws->y + ws->height ||
+				ws->current_gaps.bottom > 0;
 		}
 
 		bool smart = config->hide_edge_borders_smart == ESMART_ON ||
