@@ -445,7 +445,7 @@ node and will have the following properties:
 	},
 	"focused": false,
 	"focus": [
-		3
+		5
 	],
 	"border": "none",
 	"current_border_width": 0,
@@ -478,7 +478,7 @@ node and will have the following properties:
 	"type": "root",
 	"nodes": [
 		{
-			"id": 2147483647,
+			"id": 3,
 			"name": "__i3",
 			"rect": {
 				"x": 0,
@@ -488,7 +488,7 @@ node and will have the following properties:
 			},
 			"focused": false,
 			"focus": [
-				2147483646
+				4
 			],
 			"border": "none",
 			"current_border_width": 0,
@@ -521,7 +521,7 @@ node and will have the following properties:
 			"type": "output",
 			"nodes": [
 				{
-					"id": 2147483646,
+					"id": 4,
 					"name": "__i3_scratch",
 					"rect": {
 						"x": 0,
@@ -565,7 +565,7 @@ node and will have the following properties:
 			]
 		},
 		{
-			"id": 3,
+			"id": 5,
 			"name": "eDP-1",
 			"rect": {
 				"x": 0,
@@ -575,7 +575,7 @@ node and will have the following properties:
 			},
 			"focused": false,
 			"focus": [
-				4
+				6
 			],
 			"border": "none",
 			"current_border_width": 0,
@@ -628,7 +628,7 @@ node and will have the following properties:
 			},
 			"nodes": [
 				{
-					"id": 4,
+					"id": 6,
 					"name": "1",
 					"rect": {
 						"x": 0,
@@ -638,8 +638,8 @@ node and will have the following properties:
 					},
 					"focused": false,
 					"focus": [
-						6,
-						5
+						8,
+						7
 					],
 					"border": "none",
 					"current_border_width": 0,
@@ -675,7 +675,7 @@ node and will have the following properties:
 					"representation": "H[URxvt termite]",
 					"nodes": [
 						{
-							"id": 5,
+							"id": 7,
 							"name": "urxvt",
 							"rect": {
 								"x": 0,
@@ -735,7 +735,7 @@ node and will have the following properties:
 							]
 						},
 						{
-							"id": 6,
+							"id": 8,
 							"name": "",
 							"rect": {
 								"x": 960,

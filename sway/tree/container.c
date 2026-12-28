@@ -588,7 +588,8 @@ struct sway_container *container_obstructing_fullscreen_container(struct sway_co
 {
 	struct sway_workspace *workspace = container->pending.workspace;
 
-	if (workspace && workspace->fullscreen && !container_is_fullscreen_or_child(container)) {
+	if (!container_is_scratchpad_hidden_or_child(container) &&
+			workspace->fullscreen && !container_is_fullscreen_or_child(container)) {
 		if (container_is_transient_for(container, workspace->fullscreen)) {
 			return NULL;
 		}
@@ -863,7 +864,7 @@ static void floating_natural_resize(struct sway_container *con) {
 
 void container_floating_resize_and_center(struct sway_container *con) {
 	struct sway_workspace *ws = con->pending.workspace;
-	if (!ws) {
+	if (container_is_scratchpad_hidden_or_child(con)) {
 		// On scratchpad, just resize
 		floating_natural_resize(con);
 		return;
@@ -1213,6 +1214,10 @@ static void container_fullscreen_workspace(struct sway_container *con) {
 
 	if (con->pending.workspace) {
 		con->pending.workspace->fullscreen = con;
+	}
+
+	// A hidden container takes the focus when it is shown.
+	if (con->pending.workspace && !container_is_scratchpad_hidden_or_child(con)) {
 		struct sway_seat *seat;
 		struct sway_workspace *focus_ws;
 		wl_list_for_each(seat, &server.input->seats, link) {
@@ -1240,6 +1245,7 @@ static void container_fullscreen_global(struct sway_container *con) {
 	set_fullscreen(con, true);
 
 	root->fullscreen_global = con;
+	con->pending.fullscreen_mode = FULLSCREEN_GLOBAL;
 	con->saved_x = con->pending.x;
 	con->saved_y = con->pending.y;
 	con->saved_width = con->pending.width;
@@ -1253,7 +1259,6 @@ static void container_fullscreen_global(struct sway_container *con) {
 		}
 	}
 
-	con->pending.fullscreen_mode = FULLSCREEN_GLOBAL;
 	container_end_mouse_operation(con);
 	ipc_event_window(con, "fullscreen_mode");
 }
@@ -1275,7 +1280,9 @@ void container_fullscreen_disable(struct sway_container *con) {
 	if (con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
 		if (con->pending.workspace) {
 			con->pending.workspace->fullscreen = NULL;
-			if (container_is_floating(con)) {
+			// A hidden container is placed when shown.
+			if (container_is_floating(con) &&
+					!container_is_scratchpad_hidden_or_child(con)) {
 				struct sway_output *output =
 					container_floating_find_output(con);
 				if (con->pending.workspace->output != output) {
@@ -1324,7 +1331,7 @@ void container_set_fullscreen(struct sway_container *con,
 		if (root->fullscreen_global) {
 			container_fullscreen_disable(root->fullscreen_global);
 		}
-		if (con->pending.workspace && con->pending.workspace->fullscreen) {
+		if (con->pending.workspace->fullscreen) {
 			container_fullscreen_disable(con->pending.workspace->fullscreen);
 		}
 		container_fullscreen_workspace(con);
@@ -1363,6 +1370,11 @@ bool container_is_fullscreen_or_child(struct sway_container *container) {
 	} while (container);
 
 	return false;
+}
+
+bool container_is_fullscreen_global_or_child(struct sway_container *container) {
+	struct sway_container *fs = root->fullscreen_global;
+	return fs && (container == fs || container_has_ancestor(container, fs));
 }
 
 enum sway_container_layout container_parent_layout(struct sway_container *con) {
@@ -1535,7 +1547,11 @@ void container_replace(struct sway_container *container,
 		container_fullscreen_disable(container);
 	}
 	if (scratchpad) {
-		ws = container->pending.workspace;
+		// A hidden container is hidden again.
+		if (!container_is_scratchpad_hidden(container)) {
+			ws = container->pending.workspace;
+		}
+
 		root_scratchpad_show(container);
 		root_scratchpad_remove_container(container);
 	}
@@ -1695,12 +1711,11 @@ void container_raise_floating(struct sway_container *con) {
 }
 
 bool container_is_scratchpad_hidden(struct sway_container *con) {
-	return con->scratchpad && !con->pending.workspace;
+	return con->pending.workspace == root->scratch_ws && !con->pending.parent;
 }
 
 bool container_is_scratchpad_hidden_or_child(struct sway_container *con) {
-	con = container_toplevel_ancestor(con);
-	return con->scratchpad && !con->pending.workspace;
+	return con->pending.workspace == root->scratch_ws;
 }
 
 bool container_is_sticky(struct sway_container *con) {

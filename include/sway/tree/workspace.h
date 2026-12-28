@@ -52,7 +52,8 @@ struct sway_workspace {
 	bool urgent;
 
 	struct sway_workspace_state current;
-	struct wlr_ext_workspace_handle_v1 *ext_workspace; // Always set.
+	// Not set on `__i3_scratch`, which clients never see.
+	struct wlr_ext_workspace_handle_v1 *ext_workspace;
 };
 
 struct workspace_config *workspace_find_config(const char *ws_name);
@@ -90,6 +91,10 @@ struct sway_workspace *workspace_prev(struct sway_workspace *current);
 bool workspace_is_visible(struct sway_workspace *ws);
 
 bool workspace_is_empty(struct sway_workspace *ws);
+
+bool workspace_name_is_internal(const char *name);
+
+bool workspace_is_internal(struct sway_workspace *ws);
 
 void workspace_output_raise_priority(struct sway_workspace *workspace,
 		struct sway_output *old_output, struct sway_output *new_output);

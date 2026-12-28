@@ -528,7 +528,8 @@ void handle_new_output(struct wl_listener *listener, void *data) {
 	struct sway_server *server = wl_container_of(listener, server, new_output);
 	struct wlr_output *wlr_output = data;
 
-	if (wlr_output == root->fallback_output->wlr_output) {
+	if (wlr_output == root->fallback_output->wlr_output ||
+			wlr_output == root->scratch_output->wlr_output) {
 		return;
 	}
 
