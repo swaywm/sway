@@ -758,7 +758,10 @@ static void handle_pointer_axis(struct sway_seat *seat,
 	if (!handled && (on_titlebar || on_titlebar_border)) {
 		struct sway_node *new_focus;
 		enum sway_container_layout layout = container_parent_layout(cont);
-		if (layout == L_TABBED || layout == L_STACKED) {
+		// A floating container is not a tab, as the workspace layout only
+		// arranges the tiling children.
+		if ((layout == L_TABBED || layout == L_STACKED) &&
+				!container_is_floating(cont)) {
 			struct sway_node *tabcontainer = node_get_parent(node);
 			struct sway_node *active =
 				seat_get_active_tiling_child(seat, tabcontainer);
