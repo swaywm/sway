@@ -182,28 +182,17 @@ static void apply_vert_layout(list_t *children, struct wlr_box *parent) {
 	}
 }
 
-static void apply_tabbed_layout(list_t *children, struct wlr_box *parent) {
-	if (!children->length) {
-		return;
+static void apply_tabbed_or_stacked_layout(list_t *children,
+		enum sway_container_layout layout, struct wlr_box *parent) {
+	int title_height = container_titlebar_height();
+	if (config->hide_lone_tab && children->length == 1) {
+		title_height = 0;
+	} else if (layout == L_STACKED) {
+		title_height *= children->length;
 	}
 	for (int i = 0; i < children->length; ++i) {
 		struct sway_container *child = children->items[i];
-		int parent_offset = child->view ? 0 : container_titlebar_height();
-		child->pending.x = parent->x;
-		child->pending.y = parent->y + parent_offset;
-		child->pending.width = parent->width;
-		child->pending.height = parent->height - parent_offset;
-	}
-}
-
-static void apply_stacked_layout(list_t *children, struct wlr_box *parent) {
-	if (!children->length) {
-		return;
-	}
-	for (int i = 0; i < children->length; ++i) {
-		struct sway_container *child = children->items[i];
-		int parent_offset = child->view ?  0 :
-			container_titlebar_height() * children->length;
+		int parent_offset = child->view ? 0 : title_height;
 		child->pending.x = parent->x;
 		child->pending.y = parent->y + parent_offset;
 		child->pending.width = parent->width;
@@ -229,10 +218,8 @@ static void arrange_children(list_t *children,
 		apply_vert_layout(children, parent);
 		break;
 	case L_TABBED:
-		apply_tabbed_layout(children, parent);
-		break;
 	case L_STACKED:
-		apply_stacked_layout(children, parent);
+		apply_tabbed_or_stacked_layout(children, layout, parent);
 		break;
 	case L_NONE:
 		apply_horiz_layout(children, parent);

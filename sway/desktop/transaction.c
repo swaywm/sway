@@ -310,14 +310,15 @@ static void arrange_children(enum sway_container_layout layout, list_t *children
 		int width, int height, int gaps) {
 	int title_bar_height = container_titlebar_height();
 
-	if (layout == L_TABBED) {
-		struct sway_container *first = children->length == 1 ?
-			((struct sway_container *)children->items[0]) : NULL;
-		if (config->hide_lone_tab && first && first->view &&
-				first->current.border != B_NORMAL) {
+	if ((layout == L_TABBED || layout == L_STACKED) &&
+			config->hide_lone_tab && children->length == 1) {
+		struct sway_container *child = children->items[0];
+		if (!child->view || child->current.border != B_NORMAL) {
 			title_bar_height = 0;
 		}
+	}
 
+	if (layout == L_TABBED) {
 		double w = (double) width / children->length;
 		int title_offset = 0;
 		for (int i = 0; i < children->length; i++) {
@@ -342,13 +343,6 @@ static void arrange_children(enum sway_container_layout layout, list_t *children
 			title_offset = next_title_offset;
 		}
 	} else if (layout == L_STACKED) {
-		struct sway_container *first = children->length == 1 ?
-			((struct sway_container *)children->items[0]) : NULL;
-		if (config->hide_lone_tab && first && first->view &&
-				first->current.border != B_NORMAL) {
-			title_bar_height = 0;
-		}
-
 		int title_height = title_bar_height * children->length;
 
 		int y = 0;
