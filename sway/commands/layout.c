@@ -8,7 +8,7 @@
 #include "sway/tree/workspace.h"
 #include "log.h"
 
-static enum sway_container_layout parse_layout_string(char *s) {
+enum sway_container_layout parse_layout_string(char *s) {
 	if (strcasecmp(s, "splith") == 0) {
 		return L_HORIZ;
 	} else if (strcasecmp(s, "splitv") == 0) {
