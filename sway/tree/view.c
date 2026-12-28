@@ -348,11 +348,6 @@ static bool gaps_to_edge(struct sway_view *view) {
 void view_autoconfigure(struct sway_view *view) {
 	struct sway_container *con = view->container;
 	struct sway_workspace *ws = con->pending.workspace;
-
-	if (container_is_scratchpad_hidden(con) &&
-			con->pending.fullscreen_mode != FULLSCREEN_GLOBAL) {
-		return;
-	}
 	struct sway_output *output = ws ? ws->output : NULL;
 
 	if (output && con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
@@ -763,9 +758,10 @@ static void handle_foreign_fullscreen_request(
 	if (event->fullscreen && event->output && event->output->data) {
 		struct sway_output *output = event->output->data;
 		struct sway_workspace *ws = output_get_active_workspace(output);
-		if (ws && !container_is_scratchpad_hidden_or_child(view->container)) {
+		if (ws && !container_is_scratchpad_hidden_or_child(view->container) &&
+				view->container->pending.workspace != ws) {
 			if (container_is_floating(view->container)) {
-				workspace_add_floating(ws, view->container);
+				container_floating_move_to_workspace(view->container, ws);
 			} else {
 				workspace_add_tiling(ws, view->container);
 			}
@@ -1019,10 +1015,8 @@ void view_unmap(struct sway_view *view) {
 }
 
 void view_update_size(struct sway_view *view) {
-	struct sway_container *con = view->container;
-	con->pending.content_width = view->geometry.width;
-	con->pending.content_height = view->geometry.height;
-	container_set_geometry_from_content(con);
+	container_floating_set_content_size(view->container,
+		view->geometry.width, view->geometry.height);
 }
 
 void view_center_and_clip_surface(struct sway_view *view) {

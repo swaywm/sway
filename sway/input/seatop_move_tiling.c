@@ -421,6 +421,11 @@ static void finalize_move(struct sway_seat *seat) {
 		con->height_fraction = sibling->height_fraction;
 	}
 
+	// A container dropped next to a floating container becomes floating.
+	if (container_is_floating(con) && !swap) {
+		container_floating_set_box_from_pending(con);
+	}
+
 	arrange_workspace(old_ws);
 	if (new_ws != old_ws) {
 		arrange_workspace(new_ws);
