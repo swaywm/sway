@@ -422,6 +422,7 @@ static void handle_request_fullscreen(struct wl_listener *listener, void *data) 
 
 	arrange_root();
 	transaction_commit_dirty();
+	wlr_xdg_surface_schedule_configure(toplevel->base);
 }
 
 static void handle_request_move(struct wl_listener *listener, void *data) {
