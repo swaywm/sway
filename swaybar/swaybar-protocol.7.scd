@@ -212,10 +212,10 @@ the following properties:
 :  The instance of the block, if set
 |- x
 :  integer
-:  The x location that the click occurred at
+:  The x location that the click occurred at, in the global output layout
 |- y
 :  integer
-:  The y location that the click occurred at
+:  The y location that the click occurred at, in the global output layout
 |- button
 :  integer
 :  The x11 button number for the click. If the button does not have an x11
@@ -229,6 +229,14 @@ the following properties:
 |- relative_y
 :  integer
 :  The y location of the click relative to the top-left of the block
+|- output_x
+:  integer
+:  The x location of the click relative to the top-left of the output the
+   bar is on
+|- output_y
+:  integer
+:  The y location of the click relative to the top-left of the output the
+   bar is on
 |- width
 :  integer
 :  The width of the block in pixels
@@ -253,6 +261,8 @@ the following properties:
 	"event": 274,
 	"relative_x": 100,
 	"relative_y": 8,
+	"output_x": 1900,
+	"output_y": 10,
 	"width": 120,
 	"height": 18
 }

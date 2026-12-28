@@ -162,7 +162,19 @@ static enum hotspot_event_handling block_hotspot_callback(
 		double x, double y, uint32_t button, bool released, void *data) {
 	struct i3bar_block *block = data;
 	struct status_line *status = output->bar->status;
-	return i3bar_block_send_click(status, block, x, y,
+
+	// Only presses are reported, so only they need the bar's position
+	double output_x = x, output_y = y;
+	if (!released && status->click_events) {
+		double origin_x, origin_y;
+		bar_surface_origin(output, &origin_x, &origin_y);
+		output_x += origin_x;
+		output_y += origin_y;
+	}
+
+	return i3bar_block_send_click(status, block,
+			output->output_x + output_x, output->output_y + output_y,
+			output_x, output_y,
 			x - (double)hotspot->x,
 			y - (double)hotspot->y,
 			(double)hotspot->width,
@@ -250,7 +262,8 @@ static uint32_t render_status_block(struct render_context *ctx,
 		struct swaybar_hotspot *hotspot = calloc(1, sizeof(struct swaybar_hotspot));
 		hotspot->x = *x;
 		hotspot->y = 0;
-		hotspot->width = width;
+		// The whole drawn block: min_width padding, borders and their margins
+		hotspot->width = block_width;
 		hotspot->height = height;
 		hotspot->callback = block_hotspot_callback;
 		hotspot->destroy = i3bar_block_unref_callback;
@@ -597,6 +610,14 @@ static struct box_size render_box(struct render_context *ctx, double x,
 	};
 }
 
+static enum hotspot_event_handling binding_mode_indicator_hotspot_callback(
+		struct swaybar_output *output, struct swaybar_hotspot *hotspot,
+		double x, double y, uint32_t button, bool released, void *data) {
+	// The indicator has no action of its own: input over it goes to the bar
+	// bindings and scrolling, never to a status block drawn beneath it
+	return HOTSPOT_PROCESS;
+}
+
 static uint32_t render_binding_mode_indicator(struct render_context *ctx,
 		double x) {
 	struct swaybar_output *output = ctx->output;
@@ -607,19 +628,25 @@ static uint32_t render_binding_mode_indicator(struct render_context *ctx,
 
 	struct box_size size = render_box(ctx, x, output->bar->config->colors.binding_mode,
 			mode, output->bar->mode_pango_markup);
+
+	struct swaybar_hotspot *hotspot = calloc(1, sizeof(struct swaybar_hotspot));
+	hotspot->x = x;
+	hotspot->y = 0;
+	hotspot->width = size.width;
+	hotspot->height = size.height;
+	hotspot->callback = binding_mode_indicator_hotspot_callback;
+	hotspot->owns_area = true;
+	wl_list_insert(&output->hotspots, &hotspot->link);
 	return size.height;
 }
 
 static enum hotspot_event_handling workspace_hotspot_callback(
 		struct swaybar_output *output, struct swaybar_hotspot *hotspot,
 		double x, double y, uint32_t button, bool released, void *data) {
-	if (button != BTN_LEFT) {
+	if (button != BTN_LEFT || released) {
+		// Release events fall through so that release bindings still run on
+		// top of the built-in action of the press
 		return HOTSPOT_PROCESS;
-	}
-	if (released) {
-		// Since we handle the pressed event, also handle the released event
-		// to block it from falling through to a binding in the bar
-		return HOTSPOT_IGNORE;
 	}
 	ipc_send_workspace_command(output->bar, (const char *)data);
 	return HOTSPOT_IGNORE;
@@ -652,10 +679,40 @@ static uint32_t render_workspace_button(struct render_context *ctx,
 	hotspot->callback = workspace_hotspot_callback;
 	hotspot->destroy = free;
 	hotspot->data = strdup(ws->name);
+	hotspot->overridable = true;
+	// A long status line may reach beneath the buttons; they keep their area
+	hotspot->owns_area = true;
 	wl_list_insert(&output->hotspots, &hotspot->link);
 
 	*x += size.width;
 	return size.height;
+}
+
+static enum hotspot_event_handling status_line_hotspot_callback(
+		struct swaybar_output *output, struct swaybar_hotspot *hotspot,
+		double x, double y, uint32_t button, bool released, void *data) {
+	// Input landing in the status line's area but not on a block (separators,
+	// gaps, edge padding) is swallowed, as in i3bar
+	return HOTSPOT_IGNORE;
+}
+
+static void add_status_line_hotspot(struct swaybar_output *output, double x) {
+	struct status_line *status = output->bar->status;
+	if (!status || status->protocol != PROTOCOL_I3BAR ||
+			!status->click_events || x >= output->width) {
+		return;
+	}
+	// While click events are enabled, the status line owns the region from
+	// its first block to the end of the bar, across the full bar height
+	struct swaybar_hotspot *hotspot = calloc(1, sizeof(struct swaybar_hotspot));
+	hotspot->x = x;
+	hotspot->y = 0;
+	hotspot->width = output->width - hotspot->x;
+	hotspot->height = output->height;
+	hotspot->callback = status_line_hotspot_callback;
+	// Appended so that blocks, tray items and workspace buttons are matched
+	// before it
+	wl_list_insert(output->hotspots.prev, &hotspot->link);
 }
 
 static uint32_t render_to_cairo(struct render_context *ctx) {
@@ -681,9 +738,14 @@ static uint32_t render_to_cairo(struct render_context *ctx) {
 		max_height = h > max_height ? h : max_height;
 	}
 #endif
+	double status_line_x = output->width;
 	if (bar->status) {
+		double status_line_end = x;
 		uint32_t h = render_status_line(ctx, &x);
 		max_height = h > max_height ? h : max_height;
+		if (x < status_line_end) {
+			status_line_x = x;
+		}
 	}
 	x = 0;
 	if (config->workspace_buttons) {
@@ -696,6 +758,11 @@ static uint32_t render_to_cairo(struct render_context *ctx) {
 	if (config->binding_mode_indicator) {
 		uint32_t h = render_binding_mode_indicator(ctx, x);
 		max_height = h > max_height ? h : max_height;
+		x += predict_binding_mode_indicator_length(cairo, output);
+	}
+	if (status_line_x < output->width) {
+		add_status_line_hotspot(output,
+				status_line_x > x ? status_line_x : x);
 	}
 
 	return max_height > output->height ? max_height : output->height;
