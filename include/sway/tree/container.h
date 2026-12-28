@@ -237,7 +237,8 @@ void container_floating_translate(struct sway_container *con,
 struct sway_output *container_floating_find_output(struct sway_container *con);
 
 /**
- * Move a floating container to a new layout-local position.
+ * Move a floating container to a new layout-local position. It only changes
+ * workspace when it moves to another output.
  */
 void container_floating_move_to(struct sway_container *con,
 		double lx, double ly);
