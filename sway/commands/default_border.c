@@ -20,7 +20,11 @@ struct cmd_results *cmd_default_border(int argc, char **argv) {
 				"Expected 'default_border <none|normal|pixel>' or 'default_border <normal|pixel> <px>'");
 	}
 	if (argc == 2) {
-		config->border_thickness = atoi(argv[1]);
+		int thickness = atoi(argv[1]);
+		if (thickness < 0) {
+			return cmd_results_new(CMD_INVALID, "Border thickness can't be negative");
+		}
+		config->border_thickness = thickness;
 	}
 
 	return cmd_results_new(CMD_SUCCESS, NULL);
