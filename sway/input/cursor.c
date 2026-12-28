@@ -814,7 +814,7 @@ static void check_constraint_region(struct sway_cursor *cursor) {
 	struct wlr_pointer_constraint_v1 *constraint = cursor->active_constraint;
 	pixman_region32_t *region = &constraint->region;
 	struct sway_view *view = view_from_wlr_surface(constraint->surface);
-	if (cursor->active_confine_requires_warp && view) {
+	if (cursor->active_confine_requires_warp && view && view->container) {
 		cursor->active_confine_requires_warp = false;
 
 		struct sway_container *con = view->container;
@@ -1276,7 +1276,7 @@ static void warp_to_constraint_cursor_hint(struct sway_cursor *cursor) {
 		double sy = constraint->current.cursor_hint.y;
 
 		struct sway_view *view = view_from_wlr_surface(constraint->surface);
-		if (!view) {
+		if (!view || !view->container) {
 			return;
 		}
 
