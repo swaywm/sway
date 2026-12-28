@@ -206,6 +206,15 @@ static void constrain_popup(struct sway_input_popup *popup) {
 static void input_popup_set_focus(struct sway_input_popup *popup,
 		struct wlr_surface *surface);
 
+static void relay_update_popups(struct sway_input_method_relay *relay) {
+	struct sway_text_input *text_input = relay_get_focused_text_input(relay);
+	struct sway_input_popup *popup;
+	wl_list_for_each(popup, &relay->input_popups, link) {
+		input_popup_set_focus(popup,
+			text_input ? text_input->input->focused_surface : NULL);
+	}
+}
+
 static void relay_send_im_state(struct sway_input_method_relay *relay,
 		struct wlr_text_input_v3 *input) {
 	struct wlr_input_method_v2 *input_method = relay->input_method;
@@ -227,16 +236,7 @@ static void relay_send_im_state(struct sway_input_method_relay *relay,
 			input->current.content_type.purpose);
 	}
 
-	struct sway_text_input *text_input = relay_get_focused_text_input(relay);
-
-	struct sway_input_popup *popup;
-	wl_list_for_each(popup, &relay->input_popups, link) {
-		if (text_input != NULL) {
-			input_popup_set_focus(popup, text_input->input->focused_surface);
-		} else {
-			input_popup_set_focus(popup, NULL);
-		}
-	}
+	relay_update_popups(relay);
 	wlr_input_method_v2_send_done(input_method);
 	// TODO: pass intent, display popup size
 }
@@ -302,15 +302,20 @@ static void handle_text_input_destroy(struct wl_listener *listener,
 	struct sway_text_input *text_input = wl_container_of(listener, text_input,
 		text_input_destroy);
 
+	// wlroots clears `focused_surface` only after this. Unlink `text_input`
+	// first, so that the popups move off that surface instead of being
+	// attached to it again.
+	wl_list_remove(&text_input->link);
 	if (text_input->input->current_enabled) {
 		relay_disable_text_input(text_input->relay, text_input);
+	} else if (text_input->input->focused_surface) {
+		relay_update_popups(text_input->relay);
 	}
 	text_input_set_pending_focused_surface(text_input, NULL);
 	wl_list_remove(&text_input->text_input_commit.link);
 	wl_list_remove(&text_input->text_input_destroy.link);
 	wl_list_remove(&text_input->text_input_disable.link);
 	wl_list_remove(&text_input->text_input_enable.link);
-	wl_list_remove(&text_input->link);
 	free(text_input);
 }
 
