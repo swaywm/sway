@@ -175,12 +175,11 @@ struct cmd_results *cmd_workspace(int argc, char **argv) {
 		}
 
 		bool auto_back_and_forth = true;
-		while (strcasecmp(argv[0], "--no-auto-back-and-forth") == 0) {
+		while (maybe_consume_flag(&argc, &argv, "--no-auto-back-and-forth")) {
 			auto_back_and_forth = false;
-			if ((error = checkarg(--argc, "workspace", EXPECTED_AT_LEAST, 1))) {
+			if ((error = checkarg(argc, "workspace", EXPECTED_AT_LEAST, 1))) {
 				return error;
 			}
-			++argv;
 		}
 
 		struct sway_seat *seat = config->handler_context.seat;

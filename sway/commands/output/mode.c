@@ -6,18 +6,12 @@ struct cmd_results *output_cmd_mode(int argc, char **argv) {
 	if (!config->handler_context.output_config) {
 		return cmd_results_new(CMD_FAILURE, "Missing output config");
 	}
-	if (!argc) {
-		return cmd_results_new(CMD_INVALID, "Missing mode argument.");
-	}
 
 	struct output_config *output = config->handler_context.output_config;
 
-	if (strcmp(argv[0], "--custom") == 0) {
-		argv++;
-		argc--;
-		output->custom_mode = 1;
-	} else {
-		output->custom_mode = 0;
+	output->custom_mode = maybe_consume_flag(&argc, &argv, "--custom");
+	if (!argc) {
+		return cmd_results_new(CMD_INVALID, "Missing mode argument.");
 	}
 
 	// Reset custom modeline, if any

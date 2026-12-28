@@ -57,10 +57,8 @@ struct cmd_results *output_cmd_color_profile(int argc, char **argv) {
 	}
 
 	enum color_profile new_mode = COLOR_PROFILE_TRANSFORM;
-	if (argc >= 2 && strcmp(*argv, "--device-primaries") == 0) {
+	if (argc >= 2 && maybe_consume_flag(&argc, &argv, "--device-primaries")) {
 		new_mode = COLOR_PROFILE_TRANSFORM_WITH_DEVICE_PRIMARIES;
-		argc--;
-		argv++;
 	}
 
 	if (!argc) {

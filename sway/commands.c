@@ -40,6 +40,30 @@ struct cmd_results *checkarg(int argc, const char *name, enum expected_args type
 		: NULL;
 }
 
+bool maybe_consume_flag(int *argc, char ***argv, const char *flag) {
+	if (*argc <= 0 || strcasecmp((*argv)[0], flag) != 0) {
+		return false;
+	}
+
+	(*argc)--;
+	(*argv)++;
+	return true;
+}
+
+bool maybe_consume_flag_arg(int *argc, char ***argv, const char *flag,
+		const char **value) {
+	size_t len = strlen(flag);
+	if (*argc <= 0 || strncasecmp((*argv)[0], flag, len) != 0 ||
+			(*argv)[0][len] != '=') {
+		return false;
+	}
+
+	*value = (*argv)[0] + len + 1;
+	(*argc)--;
+	(*argv)++;
+	return true;
+}
+
 /* Keep alphabetized */
 static const struct cmd_handler handlers[] = {
 	{ "assign", cmd_assign },
