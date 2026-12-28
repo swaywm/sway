@@ -78,8 +78,7 @@ static enum sway_container_layout get_layout_toggle(int argc, char **argv,
 	int curr = 1;
 	for (; curr < argc; curr++) {
 		parsed = parse_layout_string(argv[curr]);
-		if (parsed == layout || (strcmp(argv[curr], "split") == 0 &&
-				 (layout == L_VERT || layout == L_HORIZ))) {
+		if (parsed == layout) {
 			break;
 		}
 	}
