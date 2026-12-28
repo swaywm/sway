@@ -296,8 +296,9 @@ static json_object *ipc_json_create_node(int id, const char* type, char *name,
 	return object;
 }
 
-static void ipc_json_describe_wlr_output(struct wlr_output *wlr_output, json_object *object) {
-	json_object_object_add(object, "primary", json_object_new_boolean(false));
+static void ipc_json_describe_wlr_output(struct wlr_output *wlr_output,
+		bool primary, json_object *object) {
+	json_object_object_add(object, "primary", json_object_new_boolean(primary));
 	json_object_object_add(object, "make",
 			json_object_new_string(wlr_output->make ? wlr_output->make : "Unknown"));
 	json_object_object_add(object, "model",
@@ -330,7 +331,8 @@ static void ipc_json_describe_wlr_output(struct wlr_output *wlr_output, json_obj
 
 static void ipc_json_describe_output(struct sway_output *output,
 		json_object *object) {
-	ipc_json_describe_wlr_output(output->wlr_output, object);
+	ipc_json_describe_wlr_output(output->wlr_output,
+		output_is_primary(output), object);
 }
 
 static void ipc_json_describe_enabled_output(struct sway_output *output,
@@ -446,7 +448,7 @@ json_object *ipc_json_describe_non_desktop_output(struct sway_output_non_desktop
 
 	json_object *object = json_object_new_object();
 
-	ipc_json_describe_wlr_output(wlr_output, object);
+	ipc_json_describe_wlr_output(wlr_output, false, object);
 
 	json_object_object_add(object, "non_desktop", json_object_new_boolean(true));
 	json_object_object_add(object, "type", json_object_new_string("output"));

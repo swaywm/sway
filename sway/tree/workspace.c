@@ -763,18 +763,16 @@ bool workspace_is_empty(struct sway_workspace *ws) {
 	return true;
 }
 
-static int find_output(const void *id1, const void *id2) {
-	return strcmp(id1, id2);
-}
-
 static int workspace_output_get_priority(struct sway_workspace *ws,
 		struct sway_output *output) {
-	char identifier[128];
-	output_get_identifier(identifier, sizeof(identifier), output);
-	int index_id = list_seq_find(ws->output_priority, find_output, identifier);
-	int index_name = list_seq_find(ws->output_priority, find_output,
-			output->wlr_output->name);
-	return index_name < 0 || index_id < index_name ? index_id : index_name;
+	// Entries are output names or identifiers, "primary" or "nonprimary"
+	for (int i = 0; i < ws->output_priority->length; i++) {
+		const char *name = ws->output_priority->items[i];
+		if (strcmp(name, "*") != 0 && output_match_name_or_id(output, name)) {
+			return i;
+		}
+	}
+	return -1;
 }
 
 void workspace_output_raise_priority(struct sway_workspace *ws,

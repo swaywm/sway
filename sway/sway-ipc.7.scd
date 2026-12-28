@@ -219,7 +219,8 @@ following properties:
 :  Whether this output is on/off
 |- primary
 :  boolean
-:  For i3 compatibility, this will be false. It does not make sense in Wayland
+:  Whether this output is the primary output (see *primary* in
+   *sway-output*(5))
 |- scale
 :  float
 :  The scale currently in use on the output or _-1_ for disabled outputs

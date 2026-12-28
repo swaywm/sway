@@ -297,6 +297,7 @@ sway_cmd output_cmd_mode;
 sway_cmd output_cmd_modeline;
 sway_cmd output_cmd_position;
 sway_cmd output_cmd_power;
+sway_cmd output_cmd_primary;
 sway_cmd output_cmd_render_bit_depth;
 sway_cmd output_cmd_scale;
 sway_cmd output_cmd_scale_filter;
