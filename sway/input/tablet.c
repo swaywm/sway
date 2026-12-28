@@ -174,6 +174,15 @@ void sway_tablet_tool_configure(struct sway_tablet *tablet,
 	tool->tablet_v2_tool =
 		wlr_tablet_tool_create(server.tablet_v2,
 			tablet->seat_device->sway_seat->wlr_seat, wlr_tool);
+	if (!tool->tablet_v2_tool) {
+		// wlroots refuses tool types that tablet-v2 cannot describe to
+		// clients: leave the tool unconfigured, so its events are ignored.
+		sway_log(SWAY_DEBUG, "Ignoring tablet tool of unsupported "
+			"type %d on \"%s\"", wlr_tool->type,
+			tablet->seat_device->input_device->wlr_device->name);
+		free(tool);
+		return;
+	}
 
 	tool->tool_destroy.notify = handle_tablet_tool_destroy;
 	wl_signal_add(&wlr_tool->events.destroy, &tool->tool_destroy);
