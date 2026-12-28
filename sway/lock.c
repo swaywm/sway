@@ -23,6 +23,7 @@ struct sway_session_lock_output {
 	struct wl_listener destroy;
 
 	struct wlr_session_lock_surface_v1 *surface;
+	struct wlr_scene_tree *surface_tree;
 
 	// invalid if surface is NULL
 	struct wl_listener surface_destroy;
@@ -75,6 +76,8 @@ static void handle_surface_destroy(struct wl_listener *listener, void *data) {
 
 	sway_assert(output->surface, "Trying to destroy a surface that the lock doesn't think exists");
 	output->surface = NULL;
+	wlr_scene_node_destroy(&output->surface_tree->node);
+	output->surface_tree = NULL;
 	wl_list_remove(&output->surface_destroy.link);
 	wl_list_remove(&output->surface_map.link);
 }
@@ -118,9 +121,15 @@ static void handle_new_surface(struct wl_listener *listener, void *data) {
 	sway_assert(lock_output, "Couldn't find output to lock");
 	sway_assert(!lock_output->surface, "Tried to reassign a surface to an existing output");
 
-	lock_output->surface = lock_surface;
+	struct wlr_scene_tree *surface_tree =
+		wlr_scene_subsurface_tree_create(lock_output->tree, lock_surface->surface);
+	if (!surface_tree) {
+		wl_client_post_no_memory(wl_resource_get_client(lock_surface->resource));
+		return;
+	}
 
-	wlr_scene_subsurface_tree_create(lock_output->tree, lock_surface->surface);
+	lock_output->surface = lock_surface;
+	lock_output->surface_tree = surface_tree;
 
 	lock_output->surface_destroy.notify = handle_surface_destroy;
 	wl_signal_add(&lock_surface->events.destroy, &lock_output->surface_destroy);
