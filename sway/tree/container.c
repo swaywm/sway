@@ -918,8 +918,8 @@ void container_floating_set_default_size(struct sway_container *con) {
 	struct wlr_box box;
 	workspace_get_box(con->pending.workspace, &box);
 
-	double width = fmax(min_width, fmin(box.width * 0.5, max_width));
-	double height = fmax(min_height, fmin(box.height * 0.75, max_height));
+	int width = fmax(min_width, fmin(box.width * 0.5, max_width));
+	int height = fmax(min_height, fmin(box.height * 0.75, max_height));
 	if (!con->view) {
 		con->pending.width = width;
 		con->pending.height = height;
