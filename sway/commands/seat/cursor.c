@@ -117,7 +117,7 @@ static struct cmd_results *press_or_release(struct sway_cursor *cursor,
 			.source = WL_POINTER_AXIS_SOURCE_WHEEL,
 			.orientation = orientation,
 			.delta = delta * 15,
-			.delta_discrete = delta
+			.delta_discrete = delta * WLR_POINTER_AXIS_DISCRETE_STEP
 		};
 		dispatch_cursor_axis(cursor, &event);
 		wlr_seat_pointer_notify_frame(cursor->seat->wlr_seat);
