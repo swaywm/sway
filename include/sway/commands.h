@@ -98,6 +98,8 @@ void container_resize_tiled(struct sway_container *parent, uint32_t axis,
 struct sway_container *container_find_resize_parent(struct sway_container *con,
 		uint32_t edge);
 
+enum sway_container_layout parse_layout_string(char *s);
+
 /**
  * Handlers shared by exec and exec_always.
  */
