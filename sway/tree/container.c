@@ -1029,6 +1029,19 @@ void container_set_floating(struct sway_container *container, bool enable) {
 	ipc_event_window(container, "floating");
 }
 
+void container_get_floating_borders(struct sway_container *con,
+		int *border_width, int *top) {
+	*border_width = 0;
+	*top = 0;
+
+	if (con->view && con->pending.border != B_CSD &&
+			!con->pending.fullscreen_mode) {
+		*border_width = con->pending.border_thickness * (con->pending.border != B_NONE);
+		*top = con->pending.border == B_NORMAL ?
+			(int)container_titlebar_height() : *border_width;
+	}
+}
+
 void container_set_geometry_from_content(struct sway_container *con) {
 	if (!sway_assert(con->view, "Expected a view")) {
 		return;
@@ -1036,14 +1049,9 @@ void container_set_geometry_from_content(struct sway_container *con) {
 	if (!sway_assert(container_is_floating(con), "Expected a floating view")) {
 		return;
 	}
-	size_t border_width = 0;
-	size_t top = 0;
 
-	if (con->pending.border != B_CSD && !con->pending.fullscreen_mode) {
-		border_width = con->pending.border_thickness * (con->pending.border != B_NONE);
-		top = con->pending.border == B_NORMAL ?
-			container_titlebar_height() : border_width;
-	}
+	int border_width, top;
+	container_get_floating_borders(con, &border_width, &top);
 
 	con->pending.x = con->pending.content_x - border_width;
 	con->pending.y = con->pending.content_y - top;
