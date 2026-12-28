@@ -80,6 +80,7 @@ struct sway_server {
 
 	struct wlr_pointer_constraints_v1 *pointer_constraints;
 	struct wl_listener pointer_constraint;
+	struct wl_listener pointer_constraints_destroy;
 
 	struct wlr_xdg_output_manager_v1 *xdg_output_manager_v1;
 

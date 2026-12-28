@@ -87,6 +87,17 @@ static void handle_seat_destroy(struct wl_listener *listener, void *data) {
 	}
 	sway_input_method_relay_finish(&seat->im_relay);
 	seatop_end(seat);
+
+	if (server.pointer_constraints) {
+		struct wlr_pointer_constraint_v1 *constraint, *next_constraint;
+		wl_list_for_each_safe(constraint, next_constraint,
+				&server.pointer_constraints->constraints, link) {
+			if (constraint->seat == seat->wlr_seat) {
+				wlr_pointer_constraint_v1_destroy(constraint);
+			}
+		}
+	}
+
 	sway_cursor_destroy(seat->cursor);
 	wl_list_remove(&seat->new_node.link);
 	wl_list_remove(&seat->request_start_drag.link);
