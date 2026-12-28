@@ -139,7 +139,8 @@ static void split_border(double pos, int offset, int len, int n_children,
 static bool split_titlebar(struct sway_node *node, struct sway_container *avoid,
 		struct wlr_cursor *cursor, struct wlr_box *title_box, bool *after) {
 	struct sway_container *con = node->sway_container;
-	struct sway_node *parent = &con->pending.parent->node;
+	struct sway_node *parent =
+		container_is_floating(con) ? NULL : node_get_parent(node);
 	int title_height = container_titlebar_height();
 	struct wlr_box box;
 	int n_children, avoid_index;
