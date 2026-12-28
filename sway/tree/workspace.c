@@ -68,7 +68,7 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 				}
 				name = strdup(req->create_workspace.name);
 			} else {
-				name = workspace_next_name(output->wlr_output->name);
+				name = workspace_next_name(output);
 			}
 
 			struct sway_workspace *new_ws = workspace_create(output, name);
@@ -331,13 +331,9 @@ void workspace_consider_destroy(struct sway_workspace *ws) {
 	workspace_begin_destroy(ws);
 }
 
-static bool workspace_valid_on_output(const char *output_name,
+static bool workspace_valid_on_output(struct sway_output *output,
 		const char *ws_name) {
 	struct workspace_config *wsc = workspace_find_config(ws_name);
-	struct sway_output *output = output_by_name_or_id(output_name);
-	if (!output) {
-		return false;
-	}
 	if (!wsc) {
 		return true;
 	}
@@ -354,7 +350,7 @@ static bool workspace_valid_on_output(const char *output_name,
 }
 
 static void workspace_name_from_binding(const struct sway_binding * binding,
-		const char* output_name, int *min_order, char **earliest_name) {
+		struct sway_output *output, int *min_order, char **earliest_name) {
 	char *cmdlist = strdup(binding->command);
 	char *dup = cmdlist;
 	char *name = NULL;
@@ -415,7 +411,7 @@ static void workspace_name_from_binding(const struct sway_binding * binding,
 
 		// make sure that the workspace can appear on the given
 		// output
-		if (!workspace_valid_on_output(output_name, _target)) {
+		if (!workspace_valid_on_output(output, _target)) {
 			free(_target);
 			free(dup);
 			return;
@@ -433,27 +429,22 @@ static void workspace_name_from_binding(const struct sway_binding * binding,
 	free(dup);
 }
 
-char *workspace_next_name(const char *output_name) {
+char *workspace_next_name(struct sway_output *output) {
 	sway_log(SWAY_DEBUG, "Workspace: Generating new workspace name for output %s",
-			output_name);
+			output->wlr_output->name);
 	// Scan for available workspace names by looking through output-workspace
 	// assignments primarily, falling back to bindings and numbers.
 	struct sway_mode *mode = config->current_mode;
-
-	struct sway_output *output = output_by_name_or_id(output_name);
-	if (!output) {
-		return NULL;
-	}
 
 	int order = INT_MAX;
 	char *target = NULL;
 	for (int i = 0; i < mode->keysym_bindings->length; ++i) {
 		workspace_name_from_binding(mode->keysym_bindings->items[i],
-				output_name, &order, &target);
+				output, &order, &target);
 	}
 	for (int i = 0; i < mode->keycode_bindings->length; ++i) {
 		workspace_name_from_binding(mode->keycode_bindings->items[i],
-				output_name, &order, &target);
+				output, &order, &target);
 	}
 	for (int i = 0; i < config->workspace_configs->length; ++i) {
 		// Unlike with bindings, this does not guarantee order
@@ -1146,7 +1137,7 @@ void workspace_move_to_output(struct sway_workspace *workspace,
 	// If moving the last workspace from the old output, create a new workspace
 	// on the old output
 	if (old_output->workspaces->length == 0) {
-		char *ws_name = workspace_next_name(old_output->wlr_output->name);
+		char *ws_name = workspace_next_name(old_output);
 		struct sway_workspace *ws = workspace_create(old_output, ws_name);
 		free(ws_name);
 		struct sway_seat *seat = input_manager_current_seat();

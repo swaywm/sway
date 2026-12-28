@@ -49,7 +49,7 @@ static void restore_workspaces(struct sway_output *output) {
 		}
 
 		if (other->workspaces->length == 0) {
-			char *next = workspace_next_name(other->wlr_output->name);
+			char *next = workspace_next_name(other);
 			struct sway_workspace *ws = workspace_create(other, next);
 			free(next);
 			ipc_event_workspace(NULL, ws, "init");
@@ -59,6 +59,15 @@ static void restore_workspaces(struct sway_output *output) {
 	// Saved workspaces
 	while (root->fallback_output->workspaces->length) {
 		struct sway_workspace *ws = root->fallback_output->workspaces->items[0];
+		// Drop an empty workspace that only held the place of the missing
+		// outputs, so that this output creates its usual default workspace.
+		// One with sticky containers is kept, as this output has no workspace
+		// yet to take them.
+		if (workspace_is_empty(ws) && !workspace_num_sticky_containers(ws)) {
+			workspace_begin_destroy(ws);
+			continue;
+		}
+
 		workspace_detach(ws);
 		output_add_workspace(output, ws);
 
@@ -151,7 +160,6 @@ void output_enable(struct sway_output *output) {
 	if (!sway_assert(!output->enabled, "output is already enabled")) {
 		return;
 	}
-	struct wlr_output *wlr_output = output->wlr_output;
 	output->enabled = true;
 	list_add(root->outputs, output);
 
@@ -161,7 +169,7 @@ void output_enable(struct sway_output *output) {
 	struct sway_workspace *ws = NULL;
 	if (!output->workspaces->length) {
 		// Create workspace
-		char *ws_name = workspace_next_name(wlr_output->name);
+		char *ws_name = workspace_next_name(output);
 		sway_log(SWAY_DEBUG, "Creating default workspace %s", ws_name);
 		ws = workspace_create(output, ws_name);
 		// Set each seat's focus if not already set
@@ -228,18 +236,13 @@ static void output_evacuate(struct sway_output *output) {
 		struct sway_workspace *new_output_ws =
 			output_get_active_workspace(new_output);
 
-		if (workspace_is_empty(workspace)) {
-			// If the new output has an active workspace (the noop output may
-			// not have one), move all sticky containers to it
-			if (new_output_ws &&
-					workspace_num_sticky_containers(workspace) > 0) {
-				evacuate_sticky(workspace, new_output);
-			}
-
-			if (workspace_num_sticky_containers(workspace) == 0) {
-				workspace_begin_destroy(workspace);
-				continue;
-			}
+		// An empty workspace is destroyed and its sticky containers move to
+		// the new output's active workspace. Only the fallback output can have
+		// none, and it then keeps this workspace for views to map to.
+		if (workspace_is_empty(workspace) && new_output_ws) {
+			evacuate_sticky(workspace, new_output);
+			workspace_begin_destroy(workspace);
+			continue;
 		}
 
 		workspace_output_add_priority(workspace, new_output);
