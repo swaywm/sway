@@ -112,6 +112,8 @@ static void add_layer_surface(struct swaybar_output *output) {
 		struct wl_region *region = wl_compositor_create_region(bar->compositor);
 		wl_surface_set_input_region(output->surface, region);
 		wl_region_destroy(region);
+	} else {
+		wl_surface_set_input_region(output->surface, NULL);
 	}
 
 	zwlr_layer_surface_v1_set_anchor(output->layer_surface, config->position);
