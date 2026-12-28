@@ -10,7 +10,8 @@
 // mark --add foo                Add this mark to view's list
 // mark --replace foo            Replace view's marks with this single one
 // mark --add --toggle foo       Toggle current mark and persist other marks
-// mark --replace --toggle foo   Toggle current mark and remove other marks
+// mark --replace --toggle foo   Toggle current mark, removing other marks
+//                               if it is added
 
 struct cmd_results *cmd_mark(int argc, char **argv) {
 	struct cmd_results *error = NULL;
@@ -44,16 +45,15 @@ struct cmd_results *cmd_mark(int argc, char **argv) {
 	}
 
 	char *mark = join_args(argv, argc);
-	bool had_mark = container_has_mark(container, mark);
+	if (toggle && container_has_mark(container, mark)) {
+		container_find_and_unmark(mark);
+	} else {
+		if (!add) {
+			// Replacing
+			container_clear_marks(container);
+		}
 
-	if (!add) {
-		// Replacing
-		container_clear_marks(container);
-	}
-
-	container_find_and_unmark(mark);
-
-	if (!toggle || !had_mark) {
+		container_find_and_unmark(mark);
 		container_add_mark(container, mark);
 	}
 
