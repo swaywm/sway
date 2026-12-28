@@ -1683,7 +1683,8 @@ void container_add_mark(struct sway_container *con, char *mark) {
 void container_raise_floating(struct sway_container *con) {
 	// Bring container to front by putting it at the end of the floating list.
 	struct sway_container *floater = container_toplevel_ancestor(con);
-	if (container_is_floating(floater) && floater->pending.workspace) {
+	if (container_is_floating(floater) &&
+			!container_is_scratchpad_hidden(floater)) {
 		// it's okay to just raise the scene directly instead of waiting
 		// for the transaction to go through. We won't be reconfiguring
 		// surfaces
