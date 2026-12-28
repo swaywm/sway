@@ -871,16 +871,14 @@ void container_floating_resize_and_center(struct sway_container *con) {
 
 	struct wlr_box ob;
 	wlr_output_layout_get_box(root->output_layout, ws->output->wlr_output, &ob);
+	floating_natural_resize(con);
 	if (wlr_box_empty(&ob)) {
 		// On NOOP output. Will be called again when moved to an output
-		con->pending.x = 0;
-		con->pending.y = 0;
-		con->pending.width = 0;
-		con->pending.height = 0;
+		con->floating_unplaced = true;
 		return;
 	}
+	con->floating_unplaced = false;
 
-	floating_natural_resize(con);
 	if (!con->view) {
 		if (con->pending.width > ws->width || con->pending.height > ws->height) {
 			con->pending.x = ob.x + (ob.width - con->pending.width) / 2;
