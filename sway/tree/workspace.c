@@ -30,18 +30,6 @@ static const uint32_t WORKSPACE_CAPABILITIES =
 static const uint32_t GROUP_CAPABILITIES =
 	EXT_WORKSPACE_GROUP_HANDLE_V1_GROUP_CAPABILITIES_CREATE_WORKSPACE;
 
-// Helper to find the output associated with a workspace group.
-static struct sway_output *group_to_output(
-		struct wlr_ext_workspace_group_handle_v1 *group) {
-	for (int i = 0; i < root->outputs->length; i++) {
-		struct sway_output *output = root->outputs->items[i];
-		if (output->ext_workspace_group == group) {
-			return output;
-		}
-	}
-	abort(); // unreachable
-}
-
 // Callback for ext-workspace-v1 commit events.
 static void handle_commit(struct wl_listener *listener, void *data) {
 	struct sway_server *server =
@@ -57,8 +45,11 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 			}
 			break;
 		case WLR_EXT_WORKSPACE_V1_REQUEST_CREATE_WORKSPACE:;
-			struct sway_output *output = group_to_output(req->create_workspace.group);
-			sway_assert(output, "NULL output given to create_workspace");
+			if (!req->create_workspace.group) {
+				break;
+			}
+
+			struct sway_output *output = req->create_workspace.group->data;
 
 			char *name;
 			if (req->create_workspace.name) {
@@ -81,7 +72,7 @@ static void handle_commit(struct wl_listener *listener, void *data) {
 			if (!req->assign.workspace || !req->assign.group) break;
 
 			struct sway_workspace *ws = req->assign.workspace->data;
-			struct sway_output *new_output = group_to_output(req->assign.group);
+			struct sway_output *new_output = req->assign.group->data;
 			struct sway_output *old_output = ws->output;
 			workspace_move_to_output(ws, new_output);
 			arrange_output(old_output);
@@ -125,6 +116,8 @@ void sway_ext_workspace_output_enable(struct sway_output *output) {
 			output->wlr_output->name);
 		return;
 	}
+
+	output->ext_workspace_group->data = output;
 
 	wlr_ext_workspace_group_handle_v1_output_enter(
 		output->ext_workspace_group, output->wlr_output);
