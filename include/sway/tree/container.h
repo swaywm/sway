@@ -210,6 +210,13 @@ void container_set_resizing(struct sway_container *con, bool resizing);
 
 void container_set_floating(struct sway_container *container, bool enable);
 
+/**
+ * Put `con` right above `ancestor` and its descendants in the seat's focus
+ * stack, or right below the focus if it is on or inside `ancestor`.
+ */
+void container_focus_above(struct sway_seat *seat,
+		struct sway_container *con, struct sway_container *ancestor);
+
 void container_set_geometry_from_content(struct sway_container *con);
 
 /**

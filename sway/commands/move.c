@@ -517,8 +517,13 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			arrange_workspace(ws);
 		}
 		free(ws_name);
-		struct sway_container *dst = seat_get_focus_inactive_tiling(seat, ws);
-		destination = dst ? &dst->node : &ws->node;
+		destination = &ws->node;
+		if (ws != old_ws) {
+			struct sway_container *dst = seat_get_focus_inactive_tiling(seat, ws);
+			if (dst) {
+				destination = &dst->node;
+			}
+		}
 	} else if (strcasecmp(argv[0], "output") == 0) {
 		struct sway_output *new_output = output_in_direction(argv[1],
 				old_output, container->pending.x, container->pending.y);
@@ -526,7 +531,15 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 			return cmd_results_new(CMD_FAILURE,
 				"Can't find output with name/direction '%s'", argv[1]);
 		}
-		destination = seat_get_focus_inactive(seat, &new_output->node);
+
+		struct sway_workspace *ws = output_get_active_workspace(new_output);
+		if (!sway_assert(ws, "Expected output to have a workspace")) {
+			return cmd_results_new(CMD_FAILURE,
+					"Expected output to have a workspace");
+		}
+
+		destination = ws == old_ws ? &ws->node :
+			seat_get_focus_inactive(seat, &new_output->node);
 	} else if (strcasecmp(argv[0], "mark") == 0) {
 		struct sway_container *dest_con = container_find_mark(argv[1]);
 		if (dest_con == NULL) {
@@ -602,11 +615,10 @@ static struct cmd_results *cmd_move_container(bool no_auto_back_and_forth,
 	// restore focus
 	if (focus == &container->node) {
 		focus = NULL;
-		if (old_parent) {
-			focus = seat_get_focus_inactive(seat, &old_parent->node);
-		}
-		if (!focus && old_ws) {
-			focus = seat_get_focus_inactive(seat, &old_ws->node);
+		if (old_parent && old_parent->pending.children->length) {
+			focus = seat_get_focus_inactive_descend(seat, &old_parent->node);
+		} else if (old_ws) {
+			focus = seat_get_focus_inactive_descend(seat, &old_ws->node);
 		}
 	}
 	seat_set_focus(seat, focus);
@@ -652,6 +664,7 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 	}
 
 	struct sway_output *old_output = workspace->output;
+	bool visible = workspace_is_visible(workspace);
 	int center_x = workspace->width / 2 + workspace->x,
 		center_y = workspace->height / 2 + workspace->y;
 	struct sway_output *new_output = output_in_direction(argv[0],
@@ -667,6 +680,15 @@ static struct cmd_results *cmd_move_workspace(int argc, char **argv) {
 
 	struct sway_seat *seat = config->handler_context.seat;
 	struct sway_node *focus = seat_get_focus_inactive(seat, &workspace->node);
+	if (visible && workspace->output != old_output) {
+		// Showing a visible workspace on its new output focuses a view in
+		// it, even when a split container in it was focused.
+		struct sway_node *next = seat_get_focus_inactive(seat, focus);
+		if (next) {
+			focus = seat_get_focus_inactive_descend(seat, next);
+		}
+	}
+
 	seat_set_focus(seat, focus);
 	seat_consider_warp_to_focus(seat);
 
@@ -730,9 +752,26 @@ static struct cmd_results *cmd_move_in_direction(
 	struct sway_workspace *old_ws = container->pending.workspace;
 	struct sway_container *old_parent = container->pending.parent;
 
+	// A container that led its parent's focus keeps that rank when it moves
+	// away unfocused.
+	struct sway_seat *seat = config->handler_context.seat;
+	struct sway_node *focus = seat_get_focus(seat);
+	bool led = false;
+	if (old_parent && (!focus || (focus != &container->node &&
+			!node_has_ancestor(focus, &container->node)))) {
+		struct sway_node *first =
+			seat_get_focus_inactive(seat, &old_parent->node);
+		led = first == &container->node ||
+			node_has_ancestor(first, &container->node);
+	}
+
 	if (!container_move_in_direction(container, direction)) {
 		// Container didn't move
 		return cmd_results_new(CMD_SUCCESS, NULL);
+	}
+
+	if (led && container->pending.workspace == old_ws) {
+		container_focus_above(seat, container, old_parent);
 	}
 
 	// clean-up, destroying parents if the container was the last child

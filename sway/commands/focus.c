@@ -128,8 +128,7 @@ static struct sway_node *get_node_in_output_direction(
 	}
 
 	if (container) {
-		container = seat_get_focus_inactive_view(seat, &container->node);
-		return &container->node;
+		return seat_get_focus_inactive_descend(seat, &container->node);
 	}
 
 	return seat_get_focus_inactive(seat, &ws->node);
@@ -153,6 +152,17 @@ static struct sway_node *node_get_in_direction_tiling(
 		}
 		if (current->pending.fullscreen_mode == FULLSCREEN_GLOBAL) {
 			return NULL;
+		}
+
+		if (descend && container_is_floating(current) &&
+				(dir == WLR_DIRECTION_LEFT || dir == WLR_DIRECTION_RIGHT)) {
+			// Go to the previous or next floating container, wrapping around.
+			list_t *floating = current->pending.workspace->floating;
+			int len = floating->length;
+			int next = list_find(floating, current) +
+				(dir == WLR_DIRECTION_LEFT ? len - 1 : 1);
+			struct sway_container *con = floating->items[next % len];
+			return seat_get_focus_inactive_descend(seat, &con->node);
 		}
 
 		bool can_move = false;
@@ -185,9 +195,8 @@ static struct sway_node *node_get_in_direction_tiling(
 						wrap_candidate = siblings->items[0];
 					}
 					if (config->focus_wrapping == WRAP_FORCE) {
-						struct sway_container *c = seat_get_focus_inactive_view(
+						return seat_get_focus_inactive_descend(
 								seat, &wrap_candidate->node);
-						return &c->node;
 					}
 				}
 			} else {
@@ -195,9 +204,8 @@ static struct sway_node *node_get_in_direction_tiling(
 				if (!descend) {
 					return &desired_con->node;
 				} else {
-					struct sway_container *c = seat_get_focus_inactive_view(
+					return seat_get_focus_inactive_descend(
 							seat, &desired_con->node);
-					return &c->node;
 				}
 			}
 		}
@@ -213,11 +221,9 @@ static struct sway_node *node_get_in_direction_tiling(
 		return get_node_in_output_direction(new_output, dir);
 	}
 
-	// If there is a wrap candidate, return its focus inactive view
+	// If there is a wrap candidate, descend to its most recently focused view
 	if (wrap_candidate) {
-		struct sway_container *wrap_inactive = seat_get_focus_inactive_view(
-				seat, &wrap_candidate->node);
-		return &wrap_inactive->node;
+		return seat_get_focus_inactive_descend(seat, &wrap_candidate->node);
 	}
 
 	return NULL;
@@ -283,11 +289,8 @@ static struct cmd_results *focus_mode(struct sway_workspace *ws,
 		new_focus = seat_get_focus_inactive_tiling(seat, ws);
 	}
 	if (new_focus) {
-		struct sway_container *new_focus_view =
-			seat_get_focus_inactive_view(seat, &new_focus->node);
-		if (new_focus_view) {
-			new_focus = new_focus_view;
-		}
+		new_focus = seat_get_focus_inactive_descend(seat,
+			&new_focus->node)->sway_container;
 		seat_set_focus_container(seat, new_focus);
 
 		// If we're on the floating layer and the floating container area
@@ -345,7 +348,8 @@ static struct cmd_results *focus_output(struct sway_seat *seat,
 
 	free(identifier);
 	if (output) {
-		seat_set_focus(seat, seat_get_focus_inactive(seat, &output->node));
+		struct sway_workspace *ws = output_get_active_workspace(output);
+		seat_set_focus(seat, seat_get_focus_inactive_descend(seat, &ws->node));
 		seat_consider_warp_to_focus(seat);
 	}
 
