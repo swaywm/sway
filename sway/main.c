@@ -293,14 +293,17 @@ int main(int argc, char **argv) {
 
 	// As the 'callback' function for wlr_log is equivalent to that for
 	// sway, we do not need to override it.
+	// sway_abort() keeps its default of exiting right away: it can run
+	// before the IPC server is set up, and its callers don't expect it to
+	// return.
 	if (debug) {
-		sway_log_init(SWAY_DEBUG, sway_terminate);
+		sway_log_init(SWAY_DEBUG, NULL);
 		wlr_log_init(WLR_DEBUG, handle_wlr_log);
 	} else if (verbose) {
-		sway_log_init(SWAY_INFO, sway_terminate);
+		sway_log_init(SWAY_INFO, NULL);
 		wlr_log_init(WLR_INFO, handle_wlr_log);
 	} else {
-		sway_log_init(SWAY_ERROR, sway_terminate);
+		sway_log_init(SWAY_ERROR, NULL);
 		wlr_log_init(WLR_ERROR, handle_wlr_log);
 	}
 
