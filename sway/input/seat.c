@@ -217,19 +217,51 @@ void seat_for_each_node(struct sway_seat *seat,
 	}
 }
 
-struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
-		struct sway_node *ancestor) {
-	if (node_is_view(ancestor)) {
-		return ancestor->sway_container;
+static bool node_has_focus_target(struct sway_seat *seat,
+		struct sway_node *node, struct sway_node *stop) {
+	if (node_is_view(node) || node == stop || node->type == N_WORKSPACE) {
+		return true;
 	}
+
 	struct sway_seat_node *current;
 	wl_list_for_each(current, &seat->focus_stack, link) {
-		struct sway_node *node = current->node;
-		if (node_is_view(node) && node_has_ancestor(node, ancestor)) {
-			return node->sway_container;
+		if ((node_is_view(current->node) || current->node == stop) &&
+				node_has_ancestor(current->node, node)) {
+			return true;
 		}
 	}
-	return NULL;
+
+	return false;
+}
+
+static struct sway_node *seat_get_focus_inactive_descend_until(
+		struct sway_seat *seat, struct sway_node *node,
+		struct sway_node *stop) {
+	while (!node_is_view(node) && node != stop) {
+		struct sway_node *next = NULL;
+		struct sway_seat_node *current;
+		wl_list_for_each(current, &seat->focus_stack, link) {
+			if (node_has_ancestor(current->node, node) &&
+					node_has_focus_target(seat, current->node, stop)) {
+				next = current->node;
+				break;
+			}
+		}
+
+		if (!next || next == node) {
+			break;
+		}
+
+		node = next;
+	}
+
+	return node;
+}
+
+struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
+		struct sway_node *node) {
+	return seat_get_focus_inactive_descend_until(seat, node,
+		seat_get_focus(seat));
 }
 
 static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
@@ -271,12 +303,15 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 		return;
 	}
 
-	// Find new focus_inactive (ie. sibling, or workspace if no siblings left)
+	// Find new focus_inactive (ie. sibling, or workspace if no siblings left).
+	// The destroyed node is already off the focus stack, so the head can be
+	// one of its ancestors: descend past it.
 	struct sway_node *next_focus = NULL;
 	while (next_focus == NULL && parent != NULL) {
-		struct sway_container *con =
-			seat_get_focus_inactive_view(seat, parent);
-		next_focus = con ? &con->node : NULL;
+		next_focus = seat_get_focus_inactive_descend_until(seat, parent, NULL);
+		if (next_focus == parent) {
+			next_focus = NULL;
+		}
 
 		if (next_focus == NULL && parent->type == N_WORKSPACE) {
 			next_focus = parent;
@@ -291,9 +326,9 @@ static void handle_seat_node_destroy(struct wl_listener *listener, void *data) {
 		if (!ws) {
 			return;
 		}
-		struct sway_container *con =
-			seat_get_focus_inactive_view(seat, &ws->node);
-		next_focus = con ? &(con->node) : &(ws->node);
+
+		next_focus =
+			seat_get_focus_inactive_descend_until(seat, &ws->node, NULL);
 	}
 
 	if (next_focus->type == N_WORKSPACE &&
@@ -352,6 +387,43 @@ static struct sway_seat_node *seat_node_from_node(
 	seat_node->destroy.notify = handle_seat_node_destroy;
 
 	return seat_node;
+}
+
+void seat_swap_focus_inactive(struct sway_seat *seat,
+		struct sway_node *node1, struct sway_node *node2) {
+	// Take out each node with its descendants, marking where its first entry
+	// was, then put each group where the other one's was.
+	struct wl_list group1, group2, mark1, mark2;
+	wl_list_init(&group1);
+	wl_list_init(&group2);
+	wl_list_init(&mark1);
+	wl_list_init(&mark2);
+	struct sway_seat_node *current, *tmp;
+	wl_list_for_each_safe(current, tmp, &seat->focus_stack, link) {
+		bool in1 = current->node == node1 ||
+			node_has_ancestor(current->node, node1);
+		bool in2 = current->node == node2 ||
+			node_has_ancestor(current->node, node2);
+		if (!in1 && !in2) {
+			continue;
+		}
+
+		struct wl_list *group = in1 ? &group1 : &group2;
+		struct wl_list *mark = in1 ? &mark1 : &mark2;
+
+		if (wl_list_empty(group)) {
+			wl_list_insert(current->link.prev, mark);
+		}
+
+		wl_list_remove(&current->link);
+		wl_list_insert(group->prev, &current->link);
+	}
+
+	wl_list_insert_list(&mark2, &group1);
+	wl_list_insert_list(&mark1, &group2);
+	wl_list_remove(&mark1);
+	wl_list_remove(&mark2);
+	seat_keep_focus_workspace(seat);
 }
 
 static void handle_new_node(struct wl_listener *listener, void *data) {
@@ -1126,6 +1198,32 @@ void seat_set_raw_focus(struct sway_seat *seat, struct sway_node *node) {
 	if (parent) {
 		node_set_dirty(parent);
 	}
+}
+
+void seat_keep_focus_workspace(struct sway_seat *seat) {
+	struct sway_node *focus = seat_get_focus(seat);
+	if (!focus || focus->type != N_CONTAINER ||
+			!focus->sway_container->pending.workspace) {
+		return;
+	}
+
+	struct sway_workspace *ws = seat->workspace;
+	if (!ws) {
+		return;
+	}
+
+	struct sway_seat_node *focus_node =
+		wl_container_of(seat->focus_stack.next, focus_node, link);
+	if (focus_node->link.next != &seat->focus_stack) {
+		struct sway_seat_node *second =
+			wl_container_of(focus_node->link.next, second, link);
+		if (second->node == &ws->node) {
+			return;
+		}
+	}
+
+	seat_set_raw_focus(seat, &ws->node);
+	seat_set_raw_focus(seat, focus);
 }
 
 static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *node) {

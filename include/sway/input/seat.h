@@ -187,6 +187,12 @@ void seat_set_focus_workspace(struct sway_seat *seat,
  */
 void seat_set_raw_focus(struct sway_seat *seat, struct sway_node *node);
 
+/**
+ * Keep the seat's workspace directly below a focused container on the focus
+ * stack, as `seat_set_focus` does.
+ */
+void seat_keep_focus_workspace(struct sway_seat *seat);
+
 void seat_set_focus_surface(struct sway_seat *seat,
 		struct wlr_surface *surface, bool unfocus);
 
@@ -222,11 +228,19 @@ struct sway_container *seat_get_focus_inactive_tiling(struct sway_seat *seat,
 		struct sway_workspace *workspace);
 
 /**
- * Descend into the focus stack to find the focus-inactive view. Useful for
- * container placement when they change position in the tree.
+ * Starting at node, repeatedly move to its most recently focused descendant.
+ * Stop when reaching a view, the currently focused node (e.g. a user has
+ * focused a split instead of a view inside of it), or a node with no children.
  */
-struct sway_container *seat_get_focus_inactive_view(struct sway_seat *seat,
-		struct sway_node *ancestor);
+struct sway_node *seat_get_focus_inactive_descend(struct sway_seat *seat,
+		struct sway_node *node);
+
+/**
+ * Swap the places of two nodes and their descendants in the seat's focus
+ * stack.
+ */
+void seat_swap_focus_inactive(struct sway_seat *seat,
+		struct sway_node *node1, struct sway_node *node2);
 
 /**
  * Return the immediate child of container which was most recently focused.

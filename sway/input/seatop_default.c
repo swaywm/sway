@@ -253,8 +253,8 @@ static void handle_tablet_tool_tip(struct sway_seat *seat,
 
 		// Handle beginning floating move
 		if (is_floating_or_child && !is_fullscreen_or_child && mod_pressed) {
-			seat_set_focus_container(seat,
-				seat_get_focus_inactive_view(seat, &cont->node));
+			seat_set_focus(seat,
+				seat_get_focus_inactive_descend(seat, &cont->node));
 			seatop_begin_move_floating(seat, container_toplevel_ancestor(cont));
 			return;
 		}
@@ -402,7 +402,10 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 		struct sway_container *cont_to_focus = cont;
 		enum sway_container_layout layout = container_parent_layout(cont);
 		if (layout == L_TABBED || layout == L_STACKED) {
-			cont_to_focus = seat_get_focus_inactive_view(seat, &cont->pending.parent->node);
+			struct sway_node *tab = seat_get_active_tiling_child(seat,
+				&cont->pending.parent->node);
+			cont_to_focus =
+				seat_get_focus_inactive_descend(seat, tab)->sway_container;
 		}
 
 		seat_set_focus_container(seat, cont_to_focus);
@@ -448,6 +451,9 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
 			struct sway_container *focus = seat_get_focused_container(seat);
 			if (focus == cont || !container_has_ancestor(focus, cont)) {
 				node = seat_get_focus_inactive(seat, &cont->node);
+				if (node) {
+					node = seat_get_focus_inactive_descend(seat, node);
+				}
 			}
 		}
 
@@ -569,7 +575,10 @@ static void check_focus_follows_mouse(struct sway_seat *seat,
 		struct sway_output *hovered_output = wlr_output->data;
 		if (focus && hovered_output != node_get_output(focus)) {
 			struct sway_workspace *ws = output_get_active_workspace(hovered_output);
-			seat_set_focus(seat, &ws->node);
+			// Start at a fullscreen container, which hides everything else.
+			struct sway_node *node = ws->fullscreen ?
+				&ws->fullscreen->node : &ws->node;
+			seat_set_focus(seat, seat_get_focus_inactive_descend(seat, node));
 			transaction_commit_dirty();
 		}
 		return;
@@ -581,7 +590,8 @@ static void check_focus_follows_mouse(struct sway_seat *seat,
 		struct sway_output *focused_output = node_get_output(focus);
 		struct sway_output *hovered_output = node_get_output(hovered_node);
 		if (hovered_output != focused_output) {
-			seat_set_focus(seat, seat_get_focus_inactive(seat, hovered_node));
+			seat_set_focus(seat,
+				seat_get_focus_inactive_descend(seat, hovered_node));
 			transaction_commit_dirty();
 		}
 		return;
