@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_keyboard_group.h>
 #include <xkbcommon/xkbcommon-names.h>
 #include "sway/commands.h"
+#include "sway/desktop/transaction.h"
 #include "sway/input/input-manager.h"
 #include "sway/input/keyboard.h"
 #include "sway/input/seat.h"
@@ -658,6 +659,8 @@ static void handle_keyboard_group_leave(struct wl_listener *listener,
 		seat_set_focus_surface(seat, NULL, false);
 		seat_set_focus_surface(seat, unmanaged, false);
 	}
+
+	transaction_commit_dirty();
 }
 
 static int handle_keyboard_repeat(void *data) {

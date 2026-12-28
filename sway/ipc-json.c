@@ -518,8 +518,10 @@ static void ipc_json_describe_workspace(struct sway_workspace *workspace,
 	json_object_object_add(object, "fullscreen_mode", json_object_new_int(1));
 	json_object_object_add(object, "output", workspace->output ?
 			json_object_new_string(workspace->output->wlr_output->name) : NULL);
+	// The cached flag is only updated on commit, after the events of the
+	// same command.
 	json_object_object_add(object, "urgent",
-			json_object_new_boolean(workspace->urgent));
+			json_object_new_boolean(workspace_has_urgent_view(workspace)));
 	json_object_object_add(object, "representation", workspace->representation ?
 			json_object_new_string(workspace->representation) : NULL);
 

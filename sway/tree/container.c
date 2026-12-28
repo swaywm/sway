@@ -1153,8 +1153,6 @@ void container_floating_move_to(struct sway_container *con,
 			output_get_box(new_output, &output_box);
 			con->transform = output_box;
 		}
-		workspace_detect_urgent(old_workspace);
-		workspace_detect_urgent(new_workspace);
 		ipc_event_window(con, "move");
 	}
 }
