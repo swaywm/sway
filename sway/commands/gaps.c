@@ -28,18 +28,18 @@ struct gaps_data {
 };
 
 // Prevent negative outer gaps from moving windows out of the workspace.
-static void prevent_invalid_outer_gaps(void) {
-	if (config->gaps_outer.top < -config->gaps_inner) {
-		config->gaps_outer.top = -config->gaps_inner;
+static void prevent_invalid_outer_gaps(struct side_gaps *outer, int inner) {
+	if (outer->top < -inner) {
+		outer->top = -inner;
 	}
-	if (config->gaps_outer.right < -config->gaps_inner) {
-		config->gaps_outer.right = -config->gaps_inner;
+	if (outer->right < -inner) {
+		outer->right = -inner;
 	}
-	if (config->gaps_outer.bottom < -config->gaps_inner) {
-		config->gaps_outer.bottom = -config->gaps_inner;
+	if (outer->bottom < -inner) {
+		outer->bottom = -inner;
 	}
-	if (config->gaps_outer.left < -config->gaps_inner) {
-		config->gaps_outer.left = -config->gaps_inner;
+	if (outer->left < -inner) {
+		outer->left = -inner;
 	}
 }
 
@@ -88,7 +88,7 @@ static struct cmd_results *gaps_set_defaults(int argc, char **argv) {
 		return cmd_results_new(CMD_INVALID, "Expected %s", expected_defaults);
 	}
 
-	prevent_invalid_outer_gaps();
+	prevent_invalid_outer_gaps(&config->gaps_outer, config->gaps_inner);
 	return cmd_results_new(CMD_SUCCESS, NULL);
 }
 
@@ -132,7 +132,11 @@ static void configure_gaps(struct sway_workspace *ws, void *_data) {
 	if (ws->gaps_inner < 0) {
 		ws->gaps_inner = 0;
 	}
-	prevent_invalid_outer_gaps();
+	// Leave the outer gaps alone when only the inner gaps change, so that they
+	// are the same again once the inner gaps are restored.
+	if (!data->inner) {
+		prevent_invalid_outer_gaps(&ws->gaps_outer, ws->gaps_inner);
+	}
 	arrange_workspace(ws);
 }
 
