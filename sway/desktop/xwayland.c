@@ -714,6 +714,7 @@ static void handle_set_class(struct wl_listener *listener, void *data) {
 	if (xsurface->surface == NULL || !xsurface->surface->mapped) {
 		return;
 	}
+	view_update_app_id(view);
 	view_execute_criteria(view);
 	transaction_commit_dirty();
 }
