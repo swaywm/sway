@@ -951,17 +951,7 @@ void view_map(struct sway_view *view, struct wlr_surface *wlr_surface,
 		input_manager_set_focus(&view->container->node);
 	}
 
-	if (view->ext_foreign_toplevel) {
-		update_ext_foreign_toplevel(view);
-	}
-
-	const char *app_id;
-	const char *class;
-	if ((app_id = view_get_app_id(view)) != NULL) {
-		wlr_foreign_toplevel_handle_v1_set_app_id(view->foreign_toplevel, app_id);
-	} else if ((class = view_get_class(view)) != NULL) {
-		wlr_foreign_toplevel_handle_v1_set_app_id(view->foreign_toplevel, class);
-	}
+	view_update_app_id(view);
 }
 
 void view_unmap(struct sway_view *view) {
@@ -1087,6 +1077,9 @@ struct sway_view *view_from_wlr_surface(struct wlr_surface *wlr_surface) {
 
 void view_update_app_id(struct sway_view *view) {
 	const char *app_id = view_get_app_id(view);
+	if (app_id == NULL) {
+		app_id = view_get_class(view);
+	}
 
 	if (view->foreign_toplevel && app_id) {
 		wlr_foreign_toplevel_handle_v1_set_app_id(view->foreign_toplevel, app_id);
