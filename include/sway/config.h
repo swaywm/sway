@@ -437,6 +437,12 @@ struct border_colors {
 	float child_border[4];
 };
 
+enum tab_titles {
+	TAB_TITLES_ALL,
+	TAB_TITLES_NESTED_ONLY,
+	TAB_TITLES_NONE,
+};
+
 enum edge_border_types {
 	E_NONE, /**< Don't hide edge borders */
 	E_VERTICAL, /**< hide vertical edge borders */
@@ -570,6 +576,7 @@ struct sway_config {
 	enum edge_border_types hide_edge_borders;
 	enum edge_border_smart_types hide_edge_borders_smart;
 	bool hide_lone_tab;
+	enum tab_titles tab_titles;
 
 	// border colors
 	struct {

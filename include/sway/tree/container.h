@@ -55,6 +55,7 @@ struct sway_container_state {
 
 	enum sway_container_border border;
 	int border_thickness;
+	bool tab_title_hidden;
 	bool border_top;
 	bool border_bottom;
 	bool border_left;
@@ -195,6 +196,9 @@ void container_update_representation(struct sway_container *container);
  * Return the height of a regular title bar.
  */
 size_t container_titlebar_height(void);
+
+enum sway_container_border container_effective_border(
+		const struct sway_container_state *state);
 
 void floating_calculate_constraints(int *min_width, int *max_width,
 		int *min_height, int *max_height);

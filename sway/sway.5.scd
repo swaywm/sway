@@ -106,7 +106,8 @@ They are expected to be used with *bindsym* or at runtime through *swaymsg*(1).
 *border* none|normal|csd|pixel [<n>]
 	Set border style for focused window. _normal_ includes a border of
 	thickness _n_ and a title bar. _pixel_ is a border without title bar _n_
-	pixels thick. The title bar always shows in stacking or tabbed layouts.
+	pixels thick. Stacking and tabbed layouts normally show titles regardless
+	of border style. See *tab_titles* and *hide_edge_borders*.
 	_csd_ is short for client-side-decorations, which allows the client to draw
 	its own decorations. Default is _normal_ with border thickness 2.
 
@@ -876,6 +877,21 @@ The default colors are:
 	If *show_marks* is yes, marks will be displayed in the window borders.
 	Any mark that starts with an underscore will not be drawn even if
 	*show_marks* is yes. The default is _yes_.
+
+*tab_titles* all|nested_only|none
+	Controls which tabbed layouts display a row of titles. The default,
+	_all_, preserves the usual behavior, including *hide_edge_borders --i3*.
+	_none_ hides every tab row. This command leaves stacked layouts and
+	the title bars of individual floating windows unchanged.
+
+	_nested_only_ hides the row when the workspace itself is tabbed or
+	when a tabbed container spans the workspace through horizontal or
+	vertical splits with a single child each. Other tab rows, including
+	those inside floating and fullscreen groups, remain visible. This can
+	be useful when a panel already lists the workspace's tabs.
+
+	When a row is hidden, windows directly in it keep their borders without
+	an individual title bar, even with *border normal*.
 
 *tiling_drag*  enable|disable|toggle
 	Sets whether or not tiling containers can be dragged with the mouse. If

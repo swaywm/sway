@@ -790,6 +790,15 @@ size_t container_titlebar_height(void) {
 	return config->font_height + config->titlebar_v_padding * 2;
 }
 
+enum sway_container_border container_effective_border(
+		const struct sway_container_state *state) {
+	// A hidden tab still has its borders, but no individual title bar.
+	if (state->tab_title_hidden && state->border == B_NORMAL) {
+		return B_PIXEL;
+	}
+	return state->border;
+}
+
 void floating_calculate_constraints(int *min_width, int *max_width,
 		int *min_height, int *max_height) {
 	if (config->floating_minimum_width == -1) { // no minimum
