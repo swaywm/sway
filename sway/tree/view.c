@@ -401,13 +401,12 @@ void view_autoconfigure(struct sway_view *view) {
 	}
 
 	if (!container_is_floating(con)) {
-		// In a tabbed or stacked container, the container's y is the top of the
-		// title area. We have to offset the surface y by the height of the title,
-		// bar, and disable any top border because we'll always have the title bar.
+		// Tabbed and stacked containers start at the top of the title area.
+		// Offset the surface and omit its top border only for visible titles.
 		list_t *siblings = container_get_siblings(con);
 		bool show_titlebar = (siblings && siblings->length > 1)
 			|| !config->hide_lone_tab;
-		if (show_titlebar) {
+		if (show_titlebar && !con->pending.tab_title_hidden) {
 			enum sway_container_layout layout = container_parent_layout(con);
 			if (layout == L_TABBED) {
 				y_offset = container_titlebar_height();
@@ -420,7 +419,7 @@ void view_autoconfigure(struct sway_view *view) {
 	}
 
 	double x, y, width, height;
-	switch (con->pending.border) {
+	switch (container_effective_border(&con->pending)) {
 	default:
 	case B_CSD:
 	case B_NONE:

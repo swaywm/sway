@@ -311,10 +311,13 @@ static void arrange_children(enum sway_container_layout layout, list_t *children
 	int title_bar_height = container_titlebar_height();
 
 	if (layout == L_TABBED) {
-		struct sway_container *first = children->length == 1 ?
-			((struct sway_container *)children->items[0]) : NULL;
-		if (config->hide_lone_tab && first && first->view &&
-				first->current.border != B_NORMAL) {
+		if (!children->length) {
+			return;
+		}
+		struct sway_container *first = children->items[0];
+		bool hide_lone_tab = config->hide_lone_tab && children->length == 1 &&
+			first->view && first->current.border != B_NORMAL;
+		if (first->current.tab_title_hidden || hide_lone_tab) {
 			title_bar_height = 0;
 		}
 
@@ -415,31 +418,33 @@ static void arrange_container(struct sway_container *con,
 	wlr_scene_node_set_enabled(&con->scene_tree->node, true);
 
 	if (con->view) {
+		enum sway_container_border border =
+			container_effective_border(&con->current);
 		int border_top = container_titlebar_height();
 		int border_width = con->current.border_thickness;
 
-		if (title_bar && con->current.border != B_NORMAL) {
+		if (title_bar && border != B_NORMAL) {
 			wlr_scene_node_set_enabled(&con->title_bar.tree->node, false);
 			wlr_scene_node_set_enabled(&con->border.top->node, true);
 		} else {
 			wlr_scene_node_set_enabled(&con->border.top->node, false);
 		}
 
-		if (con->current.border == B_NORMAL) {
+		if (border == B_NORMAL) {
 			if (title_bar) {
 				arrange_title_bar(con, 0, 0, width, border_top);
 			} else {
 				border_top = 0;
 				// should be handled by the parent container
 			}
-		} else if (con->current.border == B_PIXEL) {
+		} else if (border == B_PIXEL) {
 			container_update(con);
 			border_top = title_bar && con->current.border_top ? border_width : 0;
-		} else if (con->current.border == B_NONE) {
+		} else if (border == B_NONE) {
 			container_update(con);
 			border_top = 0;
 			border_width = 0;
-		} else if (con->current.border == B_CSD) {
+		} else if (border == B_CSD) {
 			border_top = 0;
 			border_width = 0;
 		} else {

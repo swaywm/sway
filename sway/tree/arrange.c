@@ -182,13 +182,43 @@ static void apply_vert_layout(list_t *children, struct wlr_box *parent) {
 	}
 }
 
+static bool hide_tab_title(struct sway_container *child) {
+	if (config->tab_titles == TAB_TITLES_ALL ||
+			container_parent_layout(child) != L_TABBED ||
+			container_is_floating(child)) {
+		return false;
+	}
+	if (config->tab_titles == TAB_TITLES_NONE) {
+		return true;
+	}
+	if (!child->pending.workspace) {
+		return false;
+	}
+
+	// A tab row spans the workspace if every ancestor above the tabbed
+	// layout is a horizontal or vertical split with a single child.
+	for (struct sway_container *parent = child->pending.parent; parent;
+			parent = parent->pending.parent) {
+		enum sway_container_layout layout = container_parent_layout(parent);
+		if ((layout != L_HORIZ && layout != L_VERT) ||
+				container_get_siblings(parent)->length != 1 ||
+				parent->pending.fullscreen_mode != FULLSCREEN_NONE ||
+				container_is_floating(parent)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 static void apply_tabbed_layout(list_t *children, struct wlr_box *parent) {
 	if (!children->length) {
 		return;
 	}
+	int title_height = hide_tab_title(children->items[0]) ?
+		0 : container_titlebar_height();
 	for (int i = 0; i < children->length; ++i) {
 		struct sway_container *child = children->items[i];
-		int parent_offset = child->view ? 0 : container_titlebar_height();
+		int parent_offset = child->view ? 0 : title_height;
 		child->pending.x = parent->x;
 		child->pending.y = parent->y + parent_offset;
 		child->pending.width = parent->width;
@@ -250,6 +280,7 @@ void arrange_container(struct sway_container *container) {
 	if (config->reloading) {
 		return;
 	}
+	container->pending.tab_title_hidden = hide_tab_title(container);
 	if (container->view) {
 		view_autoconfigure(container->view);
 		node_set_dirty(&container->node);
