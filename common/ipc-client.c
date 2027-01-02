@@ -104,7 +104,7 @@ struct ipc_response *ipc_recv_response(int socketfd) {
 	total = 0;
 	while (total < response->size) {
 		ssize_t received = recv(socketfd, payload + total, response->size - total, 0);
-		if (received < 0) {
+		if (received <= 0) {
 			sway_abort("Unable to receive IPC response");
 		}
 		total += received;

@@ -91,11 +91,12 @@ static void toggle_send_events(int argc, char **argv) {
 	struct sway_input_device *device = NULL;
 	wl_list_for_each(device, &server.input->devices, link) {
 		if (wildcard || type) {
-			ic = new_input_config(device->identifier);
-			if (!ic) {
+			if (type && strcmp(input_device_get_type(device), type) != 0) {
 				continue;
 			}
-			if (type && strcmp(input_device_get_type(device), type) != 0) {
+
+			ic = new_input_config(device->identifier);
+			if (!ic) {
 				continue;
 			}
 		} else if (strcmp(ic->identifier, device->identifier) != 0) {

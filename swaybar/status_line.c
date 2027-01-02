@@ -117,7 +117,7 @@ bool status_handle_readable(struct status_line *status) {
 		// intentional fall-through
 	case PROTOCOL_TEXT:
 		while (true) {
-			if (status->buffer[read_bytes - 1] == '\n') {
+			if (read_bytes > 0 && status->buffer[read_bytes - 1] == '\n') {
 				status->buffer[read_bytes - 1] = '\0';
 			}
 			errno = 0;
@@ -126,7 +126,8 @@ bool status_handle_readable(struct status_line *status) {
 			if (errno == EAGAIN) {
 				clearerr(status->read);
 				return true;
-			} else if (errno) {
+			} else if (errno || read_bytes == -1) {
+				// getline() does not set errno at end of file
 				status_error(status, "[error reading from status command]");
 				return true;
 			}

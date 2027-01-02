@@ -173,7 +173,7 @@ int swaynag_parse_options(int argc, char **argv, struct swaynag *swaynag,
 				button->text = strdup(optarg);
 				button->type = SWAYNAG_ACTION_COMMAND;
 				button->action = strdup(argv[optind]);
-				button->terminal = c == 'b';
+				button->terminal = c == 'b' || c == 'z';
 				button->dismiss = c == 'z' || c == 'Z';
 				list_add(swaynag->buttons, button);
 			}
